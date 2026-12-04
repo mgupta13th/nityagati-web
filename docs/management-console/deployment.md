@@ -66,7 +66,8 @@ All of these must be true before step 4 of the procedure (the push).
 |---|---|---|
 | Project name | `nityagati-admin` (any unique name) | The `*.pages.dev` hostname derives from it |
 | Git repository | `mgupta13th/nityagati-web` | Same repository as the website |
-| Production branch | `develop` (decision pending, D3) | Matches the website and the repository's default branch |
+| Production branch | `develop` (D3, decided 2026-12-04) | Matches the website and the repository's default branch |
+| Automatic production deployments | Enabled (D3, decided 2026-12-04) | A push to `develop` that changes the Console deploys it |
 | Framework preset | None | Plain Vite build |
 | Root directory | `apps/admin` | ADR-0006: each app installs and builds from its own directory |
 | Build command | `npm ci && npm run build` | Lockfile-exact install, then `tsc --noEmit && vite build` |
@@ -75,7 +76,7 @@ All of these must be true before step 4 of the procedure (the push).
 | Environment variable `NODE_VERSION` | `22` | Project-level pin. Do **not** add `.nvmrc` / `.node-version` at the repository root: they also change the website build (AGENTS.md) |
 | Environment variable `VITE_SERVER_TIMESTAMPS` | Not set (`utc`) unless the smoke test shows otherwise (section 8) | `.env.production` does not set it |
 | Build watch paths | Include `apps/admin/*` | Website-only pushes do not rebuild the Console |
-| Preview deployments | **None** (Branch control: "None"), decision pending D3 | Previews would be public builds that talk to the production API; CORS would block them, but they need not exist |
+| Preview deployments | **None** (Branch control: "None"; D3, decided 2026-12-04) | Previews would be public builds that talk to the production API; CORS would block them, but they need not exist |
 
 `VITE_API_BASE_URL` comes from the committed `apps/admin/.env.production` (`https://api.nityagati.com`). An
 environment variable of the same name set in Pages would override it. If it is ever changed, `connect-src` in
@@ -344,7 +345,7 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
 | — | Cloudflare Access also required for `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` deployment or preview URL | **Decided** 2026-12-04 |
 | — | Production timezone verified during the production smoke test | **Decided** 2026-12-04 (method: D8) |
 | — | Website npm audit handled as a separate task | **Decided** 2026-12-04 |
-| D3 | Production branch and preview deployments for `nityagati-admin` | Pending (recommended: production branch `develop`, preview deployments None) |
+| D3 | Production branch and preview deployments for `nityagati-admin` | **Decided** 2026-12-04: production branch `develop`, automatic production deployments enabled, preview deployments None. Root directory `apps/admin`, build command `npm ci && npm run build`, output `dist`, Node.js 22 (section 3) |
 | D5 | Website build watch paths | **Pending approval.** Currently `*`: every push builds the website. Proposed, not approved: include `apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`, set before step 4 |
 | D6 | Zone-level HSTS | **Decided** 2026-12-04: keep it off. The Console sends host-only HSTS from `_headers` |
 | D8 | What the production smoke test may write | **Decided** 2026-12-04: nothing through the Console. The timezone is verified against the existing 3 December 2026 audit event (section 8, item 8) |

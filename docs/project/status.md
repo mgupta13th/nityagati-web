@@ -22,11 +22,12 @@ deployed**. Hosting, DNS for `admin.nityagati.com`, Cloudflare Access and produc
 
 | Item | Observed (2026-12-04) | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `90a1906`, 4 commits ahead of `origin/develop` (`1f40eaf`) and 0 behind: `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906`. Not pushed | `git rev-list --left-right --count origin/develop...HEAD` |
+| `nityagati-web` branch | `develop` at `c43bd10`, 5 commits ahead of `origin/develop` (`1f40eaf`) and 0 behind: `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906`, `c43bd10`. Not pushed | `git rev-list --left-right --count origin/develop...HEAD` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` = `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | Committed as `cf105bf` (parent `4b6d9c8`) | `git log` |
 | Deployment-readiness changes | Committed locally as `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), not pushed | `git log` |
 | Customer application hostname (ADR-0008) | Committed locally as `90a1906` (documentation only), not pushed | `git log` |
+| Deployment readiness verification | Committed locally as `c43bd10` (documentation only), not pushed | `git log` |
 | `nityagati-web` tags | none | `git tag` |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
 | `FactoryFlow360` | `develop` at `d35d068` (decision-log entry for ADR-0008), 1 commit ahead of `origin/develop` (`ed221e4`) and 0 behind, not pushed. Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
@@ -164,7 +165,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. The later commits `4b6d9c8`, `cf105bf`, `7713cbb` and `90a1906` are local only |
+| 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. The later commits `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906` and `c43bd10` are local only |
 | 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for deploy | Open (last checked 2026-10-30) |
 | 3 | `admin.nityagati.com` has no DNS or hosting | Blocker for deploy | Open |
 | 4 | `Organization.is_active` was previously unenforced | — | Resolved in code (`141f053`), with tests |
@@ -197,10 +198,11 @@ Windows. The website install tree and export matched the deployed baseline. See
 1. **403 vs 401 for a deactivated organization** (finding 5). Recommendation: keep 403 and handle
    `Organization is deactivated` explicitly in both Android apps.
 2. **Console hosting**: a second Cloudflare Pages project with Cloudflare Access on the custom domain and the
-   `pages.dev` URLs (decided 2026-12-04). Pending: production branch and preview deployments (D3, recommended
-   `develop` and None) and the website build watch paths (D5). Decided 2026-12-04: zone-level HSTS stays off
-   (D6), the smoke test writes nothing through the Console (D8), and real provisioning waits for the
-   owner-password fix (D9) ([deployment.md](../management-console/deployment.md#decisions)).
+   `pages.dev` URLs (decided 2026-12-04). Pending: the website build watch paths (D5). Decided 2026-12-04:
+   production branch `develop` with automatic production deployments and no preview deployments (D3),
+   zone-level HSTS stays off (D6), the smoke test writes nothing through the Console (D8), and real
+   provisioning waits for the owner-password fix (D9)
+   ([deployment.md](../management-console/deployment.md#decisions)).
 3. **Durable audit guarantees** (finding 6).
 4. **Owner credential policy** (finding 14): stronger generated passwords, a forced change at first login, rate
    limiting, and how owner password recovery should work.
