@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+// The Console's Content-Security-Policy forbids eval (public/_headers). Zod 4
+// otherwise probes for it with `new Function("")`; the probe fails safely, but
+// the browser still reports a CSP violation on every page load. jitless skips
+// the probe and always uses Zod's interpreted parser (same results).
+z.config({ jitless: true });
+
 // Client-side pre-validation for a faster, clearer form experience. These
 // rules mirror the backend validators exactly (FactoryFlow360
 // backend/app/schemas/organization.py patterns, schemas/user.py

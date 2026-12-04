@@ -19,7 +19,11 @@ describe("organizations list", () => {
     });
     renderApp({ route: "/organizations" });
 
-    const row = (await screen.findByRole("link", { name: ORG_A.name })).closest("tr")!;
+    // Wait with a text query, then check the role once. The first accessible-name
+    // computation in a fresh jsdom is slow (measured 350-860 ms), and inside
+    // findByRole it would count against the 1 s wait.
+    await screen.findByText(ORG_A.name);
+    const row = screen.getByRole("link", { name: ORG_A.name }).closest("tr")!;
     expect(within(row).getByText(ORG_A.mobile)).toBeInTheDocument();
     expect(within(row).getByText(ORG_A.email)).toBeInTheDocument();
     expect(within(row).getByText("Active")).toBeInTheDocument();

@@ -1,0 +1,296 @@
+# Management Console — deployment
+
+How `apps/admin` is to be deployed to `https://admin.nityagati.com`. Nothing here has been carried out in
+production. The Console is **not deployed** ([status](../project/status.md)).
+
+Labels: **Verified** = checked in code, configuration, documentation or a local run (dated).
+**Assumption** = believed but not checked. **Decision pending** = needs approval before the step that uses it.
+
+## 1. Target architecture
+
+```text
+Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Access → Cloudflare Pages project "nityagati-admin")
+   │                                     static files from apps/admin/dist, headers from dist/_headers
+   └──HTTPS (Bearer token, CORS)──> api.nityagati.com  (Nginx → FactoryFlow360 backend container)
+```
+
+- The Console is a static single-page app. It has no server code and no secrets. Every `VITE_*` value is public.
+- It runs as a **second Cloudflare Pages project** connected to the same GitHub repository as the website,
+  with its own root directory. The website project is not changed by this procedure.
+- **Cloudflare Access is required** in front of `admin.nityagati.com` (decided 2026-12-04). Only Nityagati
+  staff can reach the sign-in page. Access is defence in depth: the backend still authenticates every request.
+- The backend must allow the Console origin through CORS. That is a production backend configuration change.
+
+### Facts this relies on
+
+| Fact | Status |
+|---|---|
+| The website deploys from this repository through Cloudflare Pages Git integration; every push to `develop` deploys it | Verified ([AGENTS.md](../../AGENTS.md), status.md) |
+| The website project's root directory, build command, build watch paths and Node version | **Unknown**: not recorded in the repository; read them in the dashboard in step 2, before the push (step 4) and before creating the Console project (step 5) |
+| `nityagati.com` is a Cloudflare zone | Assumption: Pages serves the apex domain, which Cloudflare allows only for zones on the account |
+| One repository can feed up to 5 Pages projects with different root directories; every push builds every connected project unless build watch paths say otherwise | Verified (Cloudflare Pages docs, *Monorepos*, *Build watch paths*, read 2026-12-04) |
+| Without a top-level `404.html`, Pages serves `index.html` for unknown paths (SPA fallback). `dist/` has no `404.html` | Verified (docs, *Serving Pages*; local `wrangler pages dev`, 2026-12-04) |
+| `_headers` in the output directory applies to static responses, max 100 rules | Verified (docs, *Headers*; local run) |
+| Preview deployments are public by default and carry `X-Robots-Tag: noindex` | Verified (docs, *Preview deployments*) |
+| Custom domains must be added in the Pages project first; a hand-made CNAME first gives a 522 | Verified (docs, *Custom domains*) |
+| A custom domain **cannot be added while a Cloudflare Access policy is already enabled on that domain**; the Access application is created after the domain | Verified (docs, Pages *Known issues*, read 2026-12-04) |
+| Access must let `/.well-known/acme-challenge/*` through, or the custom domain's certificate cannot be validated or renewed | Verified (same page) |
+| `_headers` applies to Pages static responses only. Responses Cloudflare generates at the edge (Access login and redirects, challenge pages) are not covered | Verified for static responses (docs, *Headers*); other responses are not mentioned there |
+| Zone-wide HSTS is applied per hostname. What happens when the application already sends its own HSTS header is not documented | Verified / **unknown** (docs, *HTTP Strict Transport Security*). Checked in steps 6, 8 and smoke test item 2 |
+| The current build image's default Node.js is 22.23.4; `NODE_VERSION` pins it | `NODE_VERSION` pinning: verified (docs, *Build image*). The 22.23.4 default: **inferred**, because the docs table listing it is not labelled with an image version. 22.23.4 exists on nodejs.org and was used for the local Linux build |
+
+## 2. Prerequisites
+
+All of these must be true before step 4 of the procedure (the push).
+
+1. The Console changes are reviewed and committed on `develop` (lockfile security update, `_headers`, Zod
+   `jitless`, this document).
+2. Local verification passed on the commit to deploy: `npm ci`, `npm run typecheck`, `npm test`,
+   `npm run build`, the headless browser suite, and the local header check (section 6).
+3. A clean Linux build matches the Windows build (done 2026-12-04, section 6).
+4. Approvals for every production step (Cloudflare, DNS, Access, VPS, push).
+
+## 3. Pages project configuration
+
+| Setting | Value | Why |
+|---|---|---|
+| Project name | `nityagati-admin` (any unique name) | The `*.pages.dev` hostname derives from it |
+| Git repository | `mgupta13th/nityagati-web` | Same repository as the website |
+| Production branch | `develop` (decision pending, D3) | Matches the website and the repository's default branch |
+| Framework preset | None | Plain Vite build |
+| Root directory | `apps/admin` | ADR-0006: each app installs and builds from its own directory |
+| Build command | `npm ci && npm run build` | Lockfile-exact install, then `tsc --noEmit && vite build` |
+| Build output directory | `dist` | Relative to the root directory |
+| Environment variable `SKIP_DEPENDENCY_INSTALL` | `1` | Avoids Pages' own install step; `npm ci` in the build command is the only install |
+| Environment variable `NODE_VERSION` | `22` | Project-level pin. Do **not** add `.nvmrc` / `.node-version` at the repository root: they also change the website build (AGENTS.md) |
+| Environment variable `VITE_SERVER_TIMESTAMPS` | Not set (`utc`) unless the smoke test shows otherwise (section 8) | `.env.production` does not set it |
+| Build watch paths | Include `apps/admin/*` | Website-only pushes do not rebuild the Console |
+| Preview deployments | **None** (Branch control: "None"), decision pending D3 | Previews would be public builds that talk to the production API; CORS would block them, but they need not exist |
+
+`VITE_API_BASE_URL` comes from the committed `apps/admin/.env.production` (`https://api.nityagati.com`). An
+environment variable of the same name set in Pages would override it. If it is ever changed, `connect-src` in
+`public/_headers` must change with it.
+
+No secrets are configured in Pages. The build needs none.
+
+## 4. Security headers
+
+`apps/admin/public/_headers` is copied unchanged into `dist/_headers`. Pages applies it to every static
+response, including the `index.html` fallback for client-side routes.
+
+| Header | Value | Reason |
+|---|---|---|
+| `Content-Security-Policy` | see below | Limits what the page can load or send. The main XSS mitigation for the `sessionStorage` token (ADR-0003) |
+| `X-Frame-Options` | `DENY` | No framing (also `frame-ancestors 'none'`) |
+| `Referrer-Policy` | `no-referrer` | No Console URLs (which can contain organization IDs and filters) leak to other sites |
+| `Permissions-Policy` | camera, microphone, geolocation, payment, usb, serial, bluetooth, hid all `()` | Features the Console never uses. Clipboard writing stays allowed (Copy password) |
+| `Cross-Origin-Opener-Policy` | `same-origin` | Isolates the window from cross-origin openers |
+| `Cross-Origin-Resource-Policy` | `same-origin` | Other sites cannot embed the Console's files |
+| `Strict-Transport-Security` | `max-age=31536000` | This host only: no `includeSubDomains`, no `preload`. Zone-wide HSTS is a separate decision (D6) |
+| `X-Robots-Tag` | `noindex, nofollow` | Also set in `index.html`; covers assets and the `*.pages.dev` hostname |
+| `! Access-Control-Allow-Origin` | removes Pages' default `*` | The Console's files have no reason to be readable cross-origin |
+| `Cache-Control` on `/assets/*` | `public, max-age=31536000, immutable` | File names carry a content hash |
+
+Pages also adds `X-Content-Type-Options: nosniff` by default (verified locally).
+
+### Content-Security-Policy
+
+```text
+default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
+connect-src https://api.nityagati.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+- `default-src 'none'`: everything not listed is blocked: images, fonts, frames, workers, media, manifests.
+  The Console uses system fonts and inline SVG icons, so it needs none of them.
+- `script-src 'self'`: only the bundled script. No inline scripts, no `eval`.
+- `style-src 'self' 'unsafe-inline'`: **required by Mantine**, which injects `<style>` elements and style
+  attributes at runtime. Without it the theme is lost (tested: the primary button falls back to Mantine's
+  default blue and the theme font is not applied).
+- `connect-src https://api.nityagati.com`: the only network destination.
+- `form-action 'none'`: forms are submitted by JavaScript only. If the app failed to load, a native
+  submission of the sign-in form would put the email and password into the page URL; this blocks it
+  (tested).
+- Zod 4 normally probes for `eval` with `new Function("")`, which a strict CSP reports as a violation on every
+  page load (harmless, but noisy). `src/lib/validation.ts` sets `z.config({ jitless: true })` to skip the
+  probe, so normal use produces **zero** CSP violations.
+
+### Test evidence (2026-12-04, local)
+
+Served with `wrangler pages dev` 4.171.0 (Cloudflare's local Pages runtime, which applies `_headers` and the
+SPA fallback), headless Chrome:
+
+- **Production build, committed `_headers`**, requests to `api.nityagati.com` blocked inside the test browser
+  (nothing was sent to production):
+  - every header above present on `/`, a deep link and `/assets/*`; no `Access-Control-Allow-Origin`;
+  - deep links (`/organizations/aaaa/users?q=x`) return `index.html` with status 200; `_headers` itself is not
+    served;
+  - sign-in page renders with the brand theme (`rgb(11, 30, 61)` primary button, system font), validation
+    works, and a sign-in attempt goes to the allowed API origin: **0 CSP violations**;
+  - negative controls, all blocked and reported: inline script, external script, `fetch` to another origin,
+    external image, native form submission (`form-action`); the password never reached the URL.
+- **Full 38-step browser suite under the same headers** against a production-mode build (only `connect-src`
+  changed to the local test API): **38/38 passed, 0 CSP violations, 0 console errors.**
+
+### Local header check for future changes
+
+Any change to `_headers`, Mantine, or code that loads resources must repeat this:
+
+```bash
+cd apps/admin && npm run build
+npx wrangler@4 pages dev dist --ip 127.0.0.1 --port 8788   # install wrangler outside the project
+```
+
+Then open `http://127.0.0.1:8788/login` in a browser with DevTools open, block `api.nityagati.com`
+(DevTools → Network request blocking), and check the console for "Refused to …" CSP messages. Never sign in
+from a local build against production.
+
+## 5. Cloudflare Access (required)
+
+| Setting | Value |
+|---|---|
+| Application type | Self-hosted |
+| Application domain | `admin.nityagati.com` |
+| Policy | Allow: the explicit list of Nityagati staff emails, or the Nityagati email domain if every address on it is staff (decision at setup time) |
+| Identity method | One-time PIN by email or the company identity provider |
+| Session duration | Not longer than a working day (for example 8 or 24 hours) |
+| Certificate-validation exception | A **Bypass** policy (or a separate Access application with a Bypass action) for exactly `admin.nityagati.com/.well-known/acme-challenge/*`, and nothing else. Do not bypass `/.well-known/*` or any wider path |
+| `CF_Authorization` cookie: HttpOnly | **On** (new applications default to off) |
+| `CF_Authorization` cookie: SameSite | **Lax** |
+| Binding cookie | Optional. If enabled, keep Zaraz off (the combination can cause a redirect loop) |
+
+Verify during setup, before the custom domain is opened to staff:
+
+- after signing in through Access, the browser holds a `CF_Authorization` cookie for `admin.nityagati.com`
+  marked **HttpOnly** and **SameSite=Lax** (DevTools → Application → Cookies), and `document.cookie` in the
+  console does not show it;
+- `https://admin.nityagati.com/.well-known/acme-challenge/test` reaches Pages without an Access login (any
+  Pages response is fine, the path only needs to be reachable), while `https://admin.nityagati.com/` and
+  `https://admin.nityagati.com/.well-known/other` show the Access login;
+- the certificate for `admin.nityagati.com` is active in the Pages project.
+
+### Cloudflare zone features on `admin.nityagati.com`
+
+Some zone features inject scripts into HTML. Under the Console's CSP they are either blocked (console errors) or
+break the app. Check their state for this hostname before step 7 and again in the smoke test. **Do not loosen
+the CSP for them, and never add `'unsafe-eval'`.**
+
+| Feature | Effect under the CSP | Required state |
+|---|---|---|
+| Rocket Loader | Rewrites and defers scripts, loads from `ajax.cloudflare.com` | **Off** (it can break the app) |
+| Web Analytics (automatic setup for proxied sites, or enabled on the Pages project) | Beacon script from `static.cloudflareinsights.com` is blocked | **Off** for this hostname and project |
+| Zaraz | Rewrites CSP headers; not supported with Access self-hosted applications | **Off** |
+| Bot Fight Mode / JavaScript Detections | Script from `/cdn-cgi/challenge-platform/` is allowed (`'self'`); its inline snippet is blocked without a nonce: console error, no functional effect | Prefer off for this hostname; if on, record the expected console error |
+| Email Address Obfuscation | Same-origin decode script; the Console's HTML contains no email addresses, so nothing is injected | No action |
+| Zone-wide HSTS | Unknown interaction with the header from `_headers` | Decision D6. The response must carry **exactly one** `Strict-Transport-Security` header |
+
+Notes:
+
+- Access protects the Console's static files. API calls go to `api.nityagati.com`, which is not behind Access.
+  The Console sends no cookies (CORS `allow_credentials=False`), so Access does not interfere with the API.
+- The project's `*.pages.dev` hostname is **not** covered by an Access application on the custom domain.
+  It serves the same public files, and the backend will not allow its origin, so the Console cannot sign in
+  from there. Optionally add a second Access application for `nityagati-admin.pages.dev`.
+- Access is not a substitute for backend authentication, rate limiting (status finding 12) or the owner
+  password policy (finding 14).
+
+## 6. Pre-deployment verification (local)
+
+Done 2026-12-04 on Windows 11 and WSL Ubuntu 22.04 (details in [status](../project/status.md)):
+
+- `npm ci`, `npm run typecheck`, `npm test` (97 tests), `npm run build`, `npm audit` (0 vulnerabilities).
+- 38-step headless browser suite against the Vite dev server, and again under the production headers.
+- Clean Linux build in WSL with the official Node.js 22.23.4 tarball (the locally verified build version;
+  Cloudflare's default remains unconfirmed, and the Pages project will explicitly pin `NODE_VERSION=22`).
+  SHA-256 verified: `npm ci` from the lockfile, build output **byte-identical** to the Windows build.
+
+## 7. Deployment procedure
+
+Each step needs approval. Stop at the first unexpected result.
+
+| # | Step | Production? | Check before moving on |
+|---|---|---|---|
+| 1 | Commit the reviewed changes on `develop` | No | `git status` clean |
+| 2 | Read, without changing, the website Pages project settings (root directory, build command, output, watch paths, Node version, production branch) and record them in status.md | Read only | Settings recorded |
+| 3 | Read the current `CORS_ALLOWED_ORIGINS` value on the VPS (`docker-compose.prod.env`) without printing other values | Read only | Value recorded |
+| 4 | Push `develop` | Yes (website deploys) | Website build succeeds; `https://nityagati.com` and its pages unchanged |
+| 5 | Create the `nityagati-admin` Pages project with section 3's settings | Yes | First build succeeds; Linux build log shows `npm ci` and `vite build` |
+| 6 | Check `https://nityagati-admin.pages.dev` | Yes | Headers present (section 4), deep link loads, sign-in page renders. Sign-in is expected to fail (CORS) |
+| 7 | Add the custom domain `admin.nityagati.com` in the Pages project; let Pages create the DNS record. Check the zone features (section 5) for this hostname | Yes | Certificate active. Until step 8 the sign-in page is publicly reachable, but nobody can sign in: production CORS does not allow this origin until step 9 |
+| 8 | **Immediately** create the Cloudflare Access application (section 5), including the `/.well-known/acme-challenge/*` bypass and the cookie settings. Cloudflare does not allow adding a custom domain that already has an Access policy, so Access comes after step 7 | Yes | The checks in section 5 pass; Access login appears before the Console; exactly one HSTS header |
+| 9 | Backend CORS: append `https://admin.nityagati.com` to `CORS_ALLOWED_ORIGINS` (keep existing entries, no trailing slash), then recreate the backend container from the **existing image** with the FactoryFlow360 documented command (`sudo docker compose --env-file docker-compose.prod.env up -d`, which recreates only containers whose configuration changed). A restart alone does not reload environment variables | Yes | Preflight checks below; Android apps still work |
+| 10 | Production smoke test (section 8) | Yes | All checks pass |
+| 11 | Record evidence in status.md; tag the web release | No | — |
+
+CORS preflight checks after step 9:
+
+```bash
+# Allowed: expect 200 and "access-control-allow-origin: https://admin.nityagati.com"
+curl -si -X OPTIONS https://api.nityagati.com/platform-admin/auth/login \
+  -H "Origin: https://admin.nityagati.com" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: content-type"
+
+# Refused: expect 400 "Disallowed CORS origin" and no allow-origin header
+curl -si -X OPTIONS https://api.nityagati.com/platform-admin/auth/login \
+  -H "Origin: https://example.com" \
+  -H "Access-Control-Request-Method: POST"
+```
+
+## 8. Production smoke test
+
+Use one existing, active Platform Staff account. Never paste passwords into tickets, chat or screenshots.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Open `https://admin.nityagati.com` | Cloudflare Access login first, then the Console sign-in page over a valid certificate |
+| 2 | Response headers on `/` and `/assets/*` | As in section 4, with **exactly one** `Strict-Transport-Security` header. The `CF_Authorization` cookie is HttpOnly and SameSite=Lax |
+| 3 | DevTools console on load and during the whole test | No CSP violations, no errors. A blocked `static.cloudflareinsights.com`, `ajax.cloudflare.com` or inline `/cdn-cgi/challenge-platform/` script means a zone feature is on (section 5): switch the feature off, do not loosen the CSP |
+| 4 | Open a deep link directly (`/organizations?page=1`) after signing in | Page loads (SPA fallback) |
+| 5 | Wrong password | Inline "Invalid email or password", no session-expiry message |
+| 6 | Correct sign-in | Overview with real totals; `/auth/me` 200 |
+| 7 | Organizations, organization details, users, Platform Staff, Audit Logs | Real data; no errors |
+| 8 | **Timezone verification** (decided 2026-12-04): perform one status change (D8 decides which), note the real UTC time, then open Audit Logs | The event's displayed time equals the real time (±1 min). Hover shows the same instant in UTC. If it is off by the database's UTC offset, production PostgreSQL is not on UTC: set `VITE_SERVER_TIMESTAMPS=local` only if the database runs in the viewers' timezone, otherwise record it as a backend fix (timestamps with offsets) |
+| 9 | Sign out | Back to sign-in; token removed from `sessionStorage` |
+| 10 | Website and mobile apps | `https://nityagati.com` unchanged; one Android sign-in still works |
+
+Smoke-test writes are permanent: the Console cannot delete organizations or staff. Decision D8 chooses the
+write (recommended: toggle the status of a dedicated test staff account and restore it; avoid creating
+organizations).
+
+## 9. Rollback
+
+| Problem | Action |
+|---|---|
+| Bad Console build | Pages → Deployments → roll back to the previous deployment (or retry after a fix) |
+| Console must be taken offline | Remove the custom domain from the Pages project (and its DNS record if Pages does not), or deny all in the Access policy |
+| CORS change causes problems | Restore the previous `CORS_ALLOWED_ORIGINS` value and recreate the backend container the same way. Native apps send no `Origin` header and are unaffected either way |
+| Website affected by the push | Roll back the website project's deployment in Pages; investigate before the next push |
+| Wrong times shown | Set or unset `VITE_SERVER_TIMESTAMPS` in the Pages project and redeploy (no code change) |
+
+## 10. Risks
+
+- **A push to `develop` is a website production deploy.** Push as its own step and check the website.
+- **Unrecorded website settings.** Creating the second project must not edit the website project. Limiting
+  the website's build watch paths to `apps/website/*` is a separate, approved change (D5).
+- **Backend container recreation** interrupts the API for a few seconds and touches the production
+  environment file. Use the existing image; do not rebuild.
+- **Owner passwords created through the Console are 6 digits** with no forced change (finding 14). Decide
+  (D9) whether real provisioning waits for the backend fix.
+- **No staff login rate limiting** (finding 12). Cloudflare Access reduces exposure of the sign-in page, not
+  of the API.
+- **Production timezone** is verified only by the smoke test (item 8).
+- **Short window without Access** between steps 7 and 8, forced by Cloudflare's ordering. The static sign-in
+  page is reachable, but signing in is impossible until the CORS change in step 9. Keep the window short.
+
+## Decisions
+
+| # | Decision | State |
+|---|---|---|
+| — | Cloudflare Access required for `admin.nityagati.com` | **Decided** 2026-12-04 |
+| — | Production timezone verified during the production smoke test | **Decided** 2026-12-04 |
+| — | Website npm audit handled as a separate task | **Decided** 2026-12-04 |
+| D3 | Production branch and preview deployments for `nityagati-admin` | Pending (recommended: `develop`, previews off) |
+| D5 | Website build watch paths | Pending |
+| D6 | Zone-wide HSTS | Pending |
+| D8 | What the production smoke test may write | Pending |
+| D9 | Real organization provisioning before the owner-password fix | Pending |

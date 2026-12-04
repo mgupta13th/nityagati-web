@@ -1,0 +1,28 @@
+# Security headers for the Nityagati Management Console on Cloudflare Pages.
+# Vite copies this file unchanged into dist/. Pages applies it to every static
+# response, including the index.html fallback for client-side routes.
+# Requirements, test evidence and the rationale for each directive:
+# docs/management-console/deployment.md#4-security-headers
+#
+# Content-Security-Policy notes:
+# - connect-src allows only the production API. A build pointed at another
+#   API (VITE_API_BASE_URL) needs this changed too, or every request fails.
+# - style-src needs 'unsafe-inline': Mantine injects <style> elements and
+#   style attributes at runtime. Scripts stay 'self' only.
+# - form-action 'none': forms are submitted by JavaScript only. If the app
+#   ever failed to load, a native submission of the sign-in form would put
+#   the password in the URL; this blocks it.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://api.nityagati.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+  X-Robots-Tag: noindex, nofollow
+  ! Access-Control-Allow-Origin
+
+# Vite puts a content hash in every asset file name, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

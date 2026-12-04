@@ -221,6 +221,7 @@ Control on the details page. `PATCH /platform-admin/organizations/{id}/status` w
 |---|---|
 | No secrets in browser code or bundle | ✅ Verified: source, `.env*` and `dist/` search, 2026-12-04 |
 | Desktop-first, usable on tablet and phone | ✅ Verified (local browser run at 1280, 768 and 375 px). Wide tables scroll horizontally inside their card on phones. |
-| Type check, tests and production build pass | ✅ `npm run typecheck`, `npm test`, `npm run build` in `apps/admin/` (2026-12-04, Windows). The Linux build was not re-run after M1. |
+| Type check, tests and production build pass | ✅ `npm run typecheck`, `npm test`, `npm run build` in `apps/admin/`. M1 verification (2026-12-04): Windows only; the Linux build was not re-run in M1. Deployment-readiness verification (2026-12-04, uncommitted): Windows, plus a clean Linux build in WSL whose output is byte-identical to the Windows build ([status](../project/status.md#deployment-readiness-2026-12-04-uncommitted)). |
 | Accessible form labels, `role="alert"` errors, `aria-current` navigation | ✅ Present. Not audited with assistive technology. |
-| Deployable as a static SPA with history fallback | ❓ No hosting configured. SPA routes need a rewrite to `index.html`. |
+| Deployable as a static SPA with history fallback | ✅ Verified locally (2026-12-04) under Cloudflare's local Pages runtime: no `404.html`, so deep links get `index.html`. Not deployed; see [deployment.md](deployment.md) |
+| Security headers and Content-Security-Policy | ✅ Defined in `apps/admin/public/_headers`; 0 CSP violations across the full browser suite (local, 2026-12-04). Not yet served in production |

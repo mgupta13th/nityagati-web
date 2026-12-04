@@ -26,6 +26,20 @@ expose a Platform Staff–authenticated equivalent instead. This is how org crea
 (`api/platform_staff_organizations.py` reuses the provisioning service behind `require_platform_staff`).
 See [ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md).
 
+## Hosting security
+
+Defined, tested locally, **not deployed** (details and evidence in [deployment.md](deployment.md#4-security-headers)):
+
+- `apps/admin/public/_headers` sets a strict Content-Security-Policy (`default-src 'none'`, scripts only from
+  the Console's own origin, network only to `https://api.nityagati.com`, `form-action 'none'`,
+  `frame-ancestors 'none'`), plus `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy`,
+  COOP/CORP, host-only HSTS and `X-Robots-Tag: noindex`. `style-src` allows `'unsafe-inline'` because Mantine
+  injects styles at runtime; scripts never get it.
+- `connect-src` must name the API that `VITE_API_BASE_URL` points to, or every request is blocked.
+- Zod runs `jitless` so the CSP's ban on `eval` produces no violation reports.
+- Cloudflare Access is required in front of `admin.nityagati.com` (decided 2026-12-04). It is defence in depth;
+  the backend still authenticates every request.
+
 ## Session model
 
 - Login: `POST /platform-admin/auth/login`. It returns `access_token` and a staff summary. There is no refresh token.

@@ -9,17 +9,23 @@ dashboard, a My Account page, readable Audit Logs, and hardened session and erro
 correction pass then protected one-time passwords from every way of leaving the page, added session-race
 regression tests, dropped generated passwords from the mutation cache, reported copy failures, and made request
 timeouts cover the response body. It was **verified locally** with 97 automated tests and a 38-step
-headless-Chrome walkthrough against a local backend on a disposable database. The M1 implementation is **uncommitted** (only its dependency commit `4b6d9c8` is
-committed, locally). The Console is **not deployed**. Hosting, DNS for `admin.nityagati.com` and production
-CORS are still missing; those were last checked on 2026-10-30.
+headless-Chrome walkthrough against a local backend on a disposable database. M1 is committed locally
+(`4b6d9c8` dependencies, `cf105bf` implementation), not pushed.
+
+Deployment readiness (2026-12-04, **uncommitted**, awaiting review): the three Console `npm audit` findings
+are fixed in the lockfile (0 vulnerabilities), security headers are defined in `apps/admin/public/_headers` and
+tested under a local Cloudflare Pages runtime, a clean Linux build matches the Windows build byte for byte, and
+the procedure is written in [deployment.md](../management-console/deployment.md). The Console is **not
+deployed**. Hosting, DNS for `admin.nityagati.com`, Cloudflare Access and production CORS are still missing.
 
 ## Repository state
 
 | Item | Observed (2026-12-04) | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop`, ahead of `origin/develop` by 1 (`4b6d9c8`, M1 dependencies), not pushed | `git status --branch` |
+| `nityagati-web` branch | `develop` at `cf105bf`, ahead of `origin/develop` by 2 (`4b6d9c8`, `cf105bf`), not pushed | `git status --branch` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` = `1f40eaf`) | remote-tracking reflog |
-| M1 implementation | Uncommitted working-tree changes in `apps/admin/` and `docs/`; awaiting review | `git status` |
+| M1 implementation | Committed as `cf105bf` (parent `4b6d9c8`) | `git log` |
+| Deployment-readiness changes | Uncommitted: lockfile security update, `public/_headers`, Zod `jitless`, deployment docs | `git status` |
 | `nityagati-web` tags | none | `git tag` |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
 | `FactoryFlow360` | `develop` at `ed221e4`. Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git log`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
@@ -32,11 +38,11 @@ CORS are still missing; those were last checked on 2026-10-30.
 |---|---|---|
 | Backend at `api.nityagati.com` | **Verified** running `v3.16.0-db-role-separation`, migration `0019` | FactoryFlow360 deployment record §48 (2026-12-03) |
 | Platform Staff configured in production | **Verified**: staff login, `/auth/me` and a status change succeeded, and the audit event was written | same record (2026-12-03) |
-| Production database timezone (affects displayed times) | **Unknown**. Assumed UTC (`postgres` image default) | needs a read-only `SHOW timezone;` |
-| Console hosted at `admin.nityagati.com` | **Blocked**: not deployed, no DNS | last checked 2026-10-30 |
-| Production CORS allows the Console origin | **Blocked** | last checked 2026-10-30 |
+| Production database timezone (affects displayed times) | **Unknown**. Strong but unverified indications of UTC: the `postgres:17` service sets no `TZ`/`PGTZ`, no role or database script sets a timezone, the VPS runs `Etc/UTC` | To be verified during the production smoke test (decided 2026-12-04; [deployment.md](../management-console/deployment.md#8-production-smoke-test) item 8) |
+| Console hosted at `admin.nityagati.com` | **Blocked**: not deployed, no DNS, no Pages project, no Cloudflare Access application (Access is required, decided 2026-12-04) | last checked 2026-10-30 |
+| Production CORS allows the Console origin | **Blocked**. `CORS_ALLOWED_ORIGINS` exists in the production env file; its value is unknown | FactoryFlow360 `docs/ops/production.md` §10; last checked 2026-10-30 |
 | Public website `nityagati.com` | **Verified** live (2026-10-30). Untouched by M1 | `git status -- apps/website` is clean |
-| Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration. Every push to `develop` deploys the website | GitHub check run on `ed99844` |
+| Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration. Every push to `develop` deploys the website. Its project settings (root directory, build command, watch paths, Node version) are **not recorded** | GitHub check run on `ed99844` |
 
 ## Feature status — Management Console
 
@@ -65,6 +71,22 @@ No person has used the Console interactively. Visual review was limited to scree
 
 ## Verification evidence
 
+### Deployment readiness (2026-12-04, uncommitted)
+
+| Check | Result |
+|---|---|
+| `npm audit fix --package-lock-only` | `package.json` unchanged. Lockfile 171 → 173 entries, 22 versions changed, 2 added, 0 removed. Targets: `react-router` 7.18.4 → 7.18.7, `vite` 8.3.0 → 8.4.1, `source-map-js` 1.2.1 → 1.3.0. Pulled in by `vite` 8.4.1: `rolldown` 1.2.10 → 1.3.4 with its 15 platform bindings, `@oxc-project/types` 0.151.0 → 0.160.0, `postcss` 8.5.28 → 8.5.34, `nanoid` 3.3.19 → 3.3.20; new optional `@rolldown/binding-wasm32-wasi` and `napi-windows-process-start-time` (Windows-only). Every fixed `vite` version needs a newer `rolldown`. Peer ranges of `vitest` 5.1.2 and `@vitejs/plugin-react` 6.1.1 allow `vite` 8.4.1 |
+| `npm audit` | **0 vulnerabilities** (Windows and Linux) |
+| `npm ci` (clean, Windows) | exit 0; lockfile unchanged |
+| `npm run typecheck` | exit 0 (also with `--noUnusedLocals --noUnusedParameters`) |
+| `npm test` | **97 passed**, 8 files |
+| `npm run build` | exit 0. JS 874.99 kB (265.13 kB gzip), CSS 254.85 kB (36.99 kB gzip) |
+| Browser suite, Vite dev server (Vite 8.4.1) | **38/38**, 0 console errors |
+| Browser suite, production build under the production headers (`wrangler pages dev`; only `connect-src` pointed at the local API) | **38/38**, **0 CSP violations**, 0 console errors. A first run was 37/38 because the test driver waited for text that also appears in a notification; the driver was fixed and the full suite rerun on a fresh database |
+| Header and CSP check, production build | All headers present; SPA fallback for deep links; 0 violations in normal use; inline script, external script, foreign `fetch`, external image and native form submission all blocked. Without `'unsafe-inline'` in `style-src`, Mantine's theme is lost (tested). See [deployment.md](../management-console/deployment.md#test-evidence-2026-12-04-local) |
+| Linux build (WSL Ubuntu 22.04, official Node.js 22.23.4 tarball, SHA-256 verified; npm 10.9.9) | `npm ci` exit 0, lockfile unchanged, Linux `rolldown`/`lightningcss` bindings installed; build exit 0; `dist/` **byte-identical** to the Windows build (SHA-256 of all 4 files) |
+| Linux tests | First run after `npm ci`: 96/97 (one `findByRole` exceeded the 1 s default wait, 1448 ms). Then 16/16 for that file and four full runs of 97/97, two of them with caches cleared. Not reproduced on Linux; reproduced on Windows under parallel load and fixed, see finding 25 |
+
 ### M1 frontend after the correction pass (2026-12-04, Windows 11, Node 22.15.1, npm 11.4.2, from a clean `npm ci`)
 
 | Check | Result |
@@ -75,8 +97,8 @@ No person has used the Console interactively. Visual review was limited to scree
 | `npm test` | **97 passed, 0 failed**, 8 files. No React warnings in the output. Each new protection was also broken on purpose once (8 changes) to confirm its tests fail, then restored |
 | `npm run build` | exit 0. JS 876.81 kB (265.75 kB gzip), CSS 254.85 kB (36.99 kB gzip). Vite's advisory chunk-size warning. The data router added about 54 kB (React Router 38 → 92 kB) |
 | Secret scan of `src`, `.env*`, `dist` | No API-key headers, `*_API_KEY`, `SECRET_KEY` or staff JWT names |
-| `npm audit` | 3 high, all in packages present before M1: `react-router` 7.18.4, `vite` 8.3.0, `source-map-js`. Not fixed in M1 |
-| Linux build | **Not re-run** after M1 |
+| `npm audit` | 3 high, all in packages present before M1: `react-router` 7.18.4, `vite` 8.3.0, `source-map-js`. Not fixed in M1 (fixed later; see Deployment readiness) |
+| Linux build | Not re-run in M1 (done later; see Deployment readiness) |
 
 **Local browser run (2026-12-04, after the correction pass): 38/38 steps passed, 0 browser console errors or
 warnings.** The original 23 steps ran unchanged first, followed by 15 new ones.
@@ -151,7 +173,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 13 | Root npm workspace changed the website build | — | Fixed in `436dd82`. Leftover root `node_modules` removed 2026-12-04 |
 | 14 | Organizations provisioned from the Console get a **6-digit numeric** owner password, with no forced change and no login rate limiting | High | Open. Backend workstream (`generate_temporary_password`) |
 | 15 | Backend timestamps carry no UTC offset. Correct display depends on the database timezone (`VITE_SERVER_TIMESTAMPS`) | Medium | **Unresolved.** The production build assumes UTC, which is not verified; production times may be wrong until `SHOW timezone;` is checked. Backend fix recommended |
-| 16 | 3 high `npm audit` findings in `react-router`, `vite`, `source-map-js` | Medium (dev server / SSR paths; the Console is a client-only SPA) | Open. Separate dependency-update task before deployment |
+| 16 | 3 high `npm audit` findings in `react-router`, `vite`, `source-map-js` | Medium (dev server / SSR paths; the Console is a client-only SPA) | **Fixed in the lockfile** (uncommitted, 2026-12-04): 0 vulnerabilities |
 | 17 | Platform Staff cannot change their own password (no endpoint) | Medium | Open. Backend workstream |
 | 18 | On Windows, Vitest fails when run from a lower-case drive path | Low (tooling) | Documented in [development.md](../management-console/development.md) |
 | 19 | Bundle 877 kB JS (266 kB gzip) after the data router, triggering Vite's advisory warning | Low | Accepted ([ADR-0007](../decisions/0007-mantine-ui-library.md)). No optimisation in M1 |
@@ -160,13 +182,18 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 22 | Generated passwords stayed in TanStack's mutation cache for about 5 minutes after leaving the page | Low | **Resolved**: `gcTime: 0` on both create mutations |
 | 23 | A failed copy of a generated password was silent | Low | **Resolved**: error notification (no password in it), password selected |
 | 24 | The request timeout stopped once headers arrived, so a stalled body could hang a request | Low | **Resolved**: the deadline covers the body |
+| 25 | The first organizations-list test (`organizations.test.tsx`, "shows name, mobile, email, status and created date") sometimes exceeded Testing Library's 1 s wait: once on a fresh Linux install (1448 ms), and 1/3 full runs plus 3/3 verbose runs on Windows in a scratch copy. Cause, measured: the first accessible-name computation in a fresh jsdom costs 350–860 ms, and inside `findByRole` it counts against the 1 s wait | Low (tests only; Pages does not run tests) | **Resolved** (uncommitted): that test waits with `findByText`, then checks the link role once with `getByRole`. 5/5 verbose full runs passed in the scratch copy and 3/3 in the repository (1277–1360 ms, which the old wait would have failed). No global timeout change |
+| 26 | Zod 4's `eval` probe produced a CSP violation report on every page load under a strict CSP | Low | **Resolved** (uncommitted): `z.config({ jitless: true })` in `src/lib/validation.ts` |
+| 27 | Website `npm audit`: 1 critical (Next.js) and 3 high (`postcss`, `sharp`, `source-map-js`) | To be assessed (static export; most advisories need a running Next.js server) | Open. Separate website task (decided 2026-12-04) |
 
 ## Open decisions
 
 1. **403 vs 401 for a deactivated organization** (finding 5). Recommendation: keep 403 and handle
    `Organization is deactivated` explicitly in both Android apps.
-2. **Console hosting target** for `admin.nityagati.com`. It must serve an SPA fallback to `index.html` and
-   allow CSP headers.
+2. **Console hosting**: a second Cloudflare Pages project with Cloudflare Access (Access decided 2026-12-04).
+   Pending: production branch and preview deployments, website build watch paths, zone-wide HSTS, what the
+   production smoke test may write, and whether real provisioning waits for the owner-password fix
+   ([deployment.md](../management-console/deployment.md#decisions)).
 3. **Durable audit guarantees** (finding 6).
 4. **Owner credential policy** (finding 14): stronger generated passwords, a forced change at first login, rate
    limiting, and how owner password recovery should work.
@@ -175,25 +202,27 @@ Windows. The website install tree and export matched the deployed baseline. See
 
 ### P0 — review and protect
 
-1. Review and commit the M1 working tree (approval needed). A push to `develop` also deploys the website build.
+1. Review and commit the deployment-readiness changes (approval needed). A push to `develop` also deploys the
+   website build.
 2. Backend security workstream: stronger generated owner passwords, login rate limiting, and a staff
    self-service password change (findings 12, 14 and 17).
 
 ### P1 — first deployment
 
-3. Dependency-update task for the `npm audit` findings (finding 16), with a full test run.
-4. Read-only check of the production database timezone (finding 15).
-5. Choose hosting, create DNS, add the Console origin to production CORS (production changes, approval needed),
-   deploy `apps/admin` with an SPA fallback, CSP, `noindex` and HTTPS. Then run a production smoke test with a
-   dedicated test organization.
-6. Tag the web release.
+3. Follow [deployment.md](../management-console/deployment.md#7-deployment-procedure): record the website Pages
+   settings and the current CORS value (read only), push, create the Pages project, add the custom domain,
+   then Cloudflare Access immediately (Cloudflare cannot add a custom domain that already has an Access
+   policy), then backend CORS, then the production smoke test, which also verifies the database timezone
+   (finding 15). Every step needs approval.
+4. Website `npm audit` (finding 27), as its own task.
+5. Tag the web release.
 
 ### P2 — hardening and growth
 
-7. Expiry warning before the 60-minute token runs out.
-8. Linux build re-verification. A CI job for `npm ci && npm test && npm run build` in `apps/admin`.
-9. Decide the 403 handling for deactivated organizations in both Android apps.
-10. Evaluate OpenAPI type generation (ADR-0005) before `apps/erp`.
+6. Expiry warning before the 60-minute token runs out.
+7. A CI job for `npm ci && npm test && npm run build` in `apps/admin`.
+8. Decide the 403 handling for deactivated organizations in both Android apps.
+9. Evaluate OpenAPI type generation (ADR-0005) before `apps/erp`.
 
 ### Deferred
 

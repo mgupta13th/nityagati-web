@@ -43,6 +43,8 @@ root `package.json`, `.npmrc`, `.nvmrc` or anything under `apps/website/` must b
 
 The admin app reads `VITE_API_BASE_URL` (and `VITE_SERVER_TIMESTAMPS`) from `apps/admin/.env.development` /
 `.env.production`. Those files contain only public values. Anything prefixed `VITE_` ships to the browser.
+`apps/admin/public/_headers` is the production Content-Security-Policy: its `connect-src` must match the API the
+build calls. Deployment procedure: [docs/management-console/deployment.md](docs/management-console/deployment.md).
 Local setup, configuration and tests: [docs/management-console/development.md](docs/management-console/development.md).
 On Windows, run Vitest from an upper-case drive path (`D:\...`), not `d:\...`.
 

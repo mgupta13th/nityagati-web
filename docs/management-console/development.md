@@ -28,6 +28,11 @@ is no root `node_modules`; do not create one.
 | `VITE_API_BASE_URL` | `.env.development` (`http://localhost:8000`), `.env.production` (`https://api.nityagati.com`) | Backend origin. Shown at the bottom of the sidebar, with a **Local** badge for localhost. |
 | `VITE_SERVER_TIMESTAMPS` | `.env.development` = `local`; unset in production (defaults to `utc`) | How offset-less backend timestamps are read. See below. |
 
+`apps/admin/public/_headers` holds the production security headers, including a Content-Security-Policy whose
+`connect-src` allows only `https://api.nityagati.com`. The Vite dev server does not apply it. A build pointed at
+another API needs a matching `connect-src`. How to test header changes locally:
+[deployment.md](deployment.md#local-header-check-for-future-changes).
+
 A process environment variable overrides the file, for example `VITE_API_BASE_URL=http://127.0.0.1:8010 npm run dev`.
 Everything prefixed `VITE_` is public: never put a secret in these files.
 

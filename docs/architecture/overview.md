@@ -7,7 +7,7 @@ platform architecture is in `FactoryFlow360/docs/architecture/Nityagati/`.
 
 ```text
 nityagati.com        → apps/website   (static, no backend calls)
-admin.nityagati.com  → apps/admin     (Management Console, Platform Staff only)      ── not deployed
+admin.nityagati.com  → apps/admin     (Management Console, Platform Staff only)      ── not deployed (planned: Cloudflare Pages + Access)
 erp.nityagati.com    → apps/erp       (future customer Web ERP)                      ── not created
                               │
                               ▼

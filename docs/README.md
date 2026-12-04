@@ -9,7 +9,8 @@
    - Management Console: [requirements](management-console/requirements.md) →
      [security & audit](management-console/security-and-audit.md) →
      [API contracts](management-console/api-contracts.md) →
-     [development and testing](management-console/development.md)
+     [development and testing](management-console/development.md) →
+     [deployment](management-console/deployment.md)
    - Web ERP (future): [web-erp/README.md](web-erp/README.md)
 5. [decisions/](decisions/README.md) — architecture decision records.
 
@@ -23,7 +24,8 @@ docs/
 │   ├── requirements.md                v1 scope, features, acceptance criteria, per-feature status
 │   ├── security-and-audit.md          session, authorization, org status enforcement, audit, secrets
 │   ├── api-contracts.md               verified backend endpoints the Console uses
-│   └── development.md                 local setup, configuration, tests
+│   ├── development.md                 local setup, configuration, tests
+│   └── deployment.md                  Cloudflare Pages + Access, security headers, CORS, smoke test, rollback
 ├── web-erp/README.md                  future customer-facing app: scope boundary and prerequisites
 ├── decisions/                         ADRs 0001–0007
 └── project/status.md                  status matrix, evidence, issues, next actions

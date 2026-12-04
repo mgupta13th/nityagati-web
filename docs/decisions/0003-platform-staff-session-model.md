@@ -16,7 +16,8 @@
 ## Consequences
 
 - An XSS flaw could still read `sessionStorage`. The mitigations are: no third-party scripts, no
-  `dangerouslySetInnerHTML`, and a CSP at hosting time (planned).
+  `dangerouslySetInnerHTML`, and a CSP at hosting time (defined in `apps/admin/public/_headers`, tested locally
+  2026-12-04, not yet deployed; see [deployment.md](../management-console/deployment.md#4-security-headers)).
 - Users are logged out at expiry with no warning. An expiry warning, or a silent re-login prompt that
   preserves the current page, is a planned UX improvement. Moving to httpOnly cookies would be a backend
   change and needs a new ADR.
