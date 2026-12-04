@@ -7,7 +7,8 @@ implementation. Starting it needs its own approved plan.
 
 A customer-facing web version of Factory Flow 360 for office and desktop use by an organization's own
 members (Owner, Admin, Manager, Accountant, …). It complements the Android app and does not replace it.
-Target host: `erp.nityagati.com`. Source: *Nityagati Product & Application Architecture v1* §17 and
+Target host: `app.nityagati.com` ([ADR-0008](../decisions/0008-customer-app-hostname.md), superseding the
+`erp.nityagati.com` named in the architecture). Source: *Nityagati Product & Application Architecture v1* §17 and
 *Implementation & Transition Plan v1* §11–12 and Phase 4 (in `FactoryFlow360/docs/architecture/Nityagati/`).
 
 ## Boundaries (fixed)
@@ -38,7 +39,7 @@ order is to be set in an approved roadmap.
 2. Frontend stack decisions are finalized ([ADR-0002](../decisions/0002-frontend-stack.md)), including the UI library.
 3. OpenAPI client generation is evaluated ([ADR-0005](../decisions/0005-hand-written-api-client-until-openapi-generation.md)).
    The ERP surface is far larger than the Console's, so hand-mirroring it is not sustainable.
-4. The backend CORS configuration includes `https://erp.nityagati.com`.
+4. The backend CORS configuration includes `https://app.nityagati.com`.
 5. A decision on 403 handling for deactivated organizations (the same question as for the mobile apps).
 
 ## Acceptance criteria for "Web ERP v1" (to be refined when planned)

@@ -27,7 +27,7 @@ docs/
 │   ├── development.md                 local setup, configuration, tests
 │   └── deployment.md                  Cloudflare Pages + Access, security headers, CORS, smoke test, rollback
 ├── web-erp/README.md                  future customer-facing app: scope boundary and prerequisites
-├── decisions/                         ADRs 0001–0007
+├── decisions/                         ADRs 0001–0008
 └── project/status.md                  status matrix, evidence, issues, next actions
 ```
 
@@ -35,7 +35,9 @@ docs/
 
 The platform architecture is owned by `FactoryFlow360/docs/architecture/Nityagati/`:
 
-- *Nityagati Product & Application Architecture v1* — application map, hostnames, shared-code strategy
+- *Nityagati Product & Application Architecture v1* — application map, hostnames, shared-code strategy. Its
+  customer application hostname `erp.nityagati.com` is superseded by `app.nityagati.com`
+  ([ADR-0008](decisions/0008-customer-app-hostname.md)); the API document's CORS list (§35) is superseded the same way
 - *Nityagati API & Application Integration Architecture v1* — API strategy, Platform Admin API, OpenAPI
 - *Nityagati Authentication & Session Model v1* — identity, membership, Platform Staff isolation
 - *Nityagati Implementation & Transition Plan v1* — phases (Phase 4 Web ERP, Phase 5 Platform Admin)

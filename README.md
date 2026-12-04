@@ -20,7 +20,7 @@ Pushing to `develop` triggers a Cloudflare Pages build and deploy of the public 
 
 ## Not yet present
 
-- `apps/erp/` — the future customer-facing Factory Flow 360 Web ERP (`erp.nityagati.com`). See
+- `apps/erp/` — the future customer-facing Factory Flow 360 Web ERP (`app.nityagati.com`, [ADR-0008](docs/decisions/0008-customer-app-hostname.md)). See
   [docs/web-erp/README.md](docs/web-erp/README.md).
 - `packages/*` — shared code, extracted only once real duplication between two apps exists.
 

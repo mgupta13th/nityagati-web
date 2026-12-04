@@ -1,6 +1,8 @@
 # ADR-0001 — Management Console and Web ERP are separate applications sharing one backend
 
-- **Status:** Accepted
+- **Status:** Accepted. The `erp.nityagati.com` hostname in the Decision below is superseded by
+  [ADR-0008](0008-customer-app-hostname.md): the customer application's host is `app.nityagati.com`. The rest of
+  this decision stands.
 - **Source:** *Nityagati Product & Application Architecture v1* §13–18, 27 (FactoryFlow360 repo)
 
 ## Context

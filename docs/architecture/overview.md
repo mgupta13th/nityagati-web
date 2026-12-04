@@ -8,7 +8,7 @@ platform architecture is in `FactoryFlow360/docs/architecture/Nityagati/`.
 ```text
 nityagati.com        → apps/website   (static, no backend calls)
 admin.nityagati.com  → apps/admin     (Management Console, Platform Staff only)      ── not deployed (planned: Cloudflare Pages + Access)
-erp.nityagati.com    → apps/erp       (future customer Web ERP)                      ── not created
+app.nityagati.com    → apps/erp       (future customer Web ERP)                      ── not created
                               │
                               ▼
 api.nityagati.com    → FactoryFlow360 backend (FastAPI modular monolith) → PostgreSQL
@@ -17,7 +17,9 @@ api.nityagati.com    → FactoryFlow360 backend (FastAPI modular monolith) → P
 ```
 
 One backend serves every client. Each web app is a separate static SPA with its own hostname and deployment
-([ADR-0001](../decisions/0001-separate-apps-shared-backend.md)).
+([ADR-0001](../decisions/0001-separate-apps-shared-backend.md)). The customer application's host is
+`app.nityagati.com`, which superseded the originally documented `erp.nityagati.com`
+([ADR-0008](../decisions/0008-customer-app-hostname.md)).
 
 ## Application boundaries
 
