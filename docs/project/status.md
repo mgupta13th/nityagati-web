@@ -22,12 +22,13 @@ deployed**. Hosting, DNS for `admin.nityagati.com`, Cloudflare Access and produc
 
 | Item | Observed (2026-12-04) | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `c43bd10`, 5 commits ahead of `origin/develop` (`1f40eaf`) and 0 behind: `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906`, `c43bd10`. Not pushed | `git rev-list --left-right --count origin/develop...HEAD` |
+| `nityagati-web` branch | `develop` at `7d93ea0`, 6 commits ahead of `origin/develop` (`1f40eaf`) and 0 behind: `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906`, `c43bd10`, `7d93ea0`. The working tree was clean at `7d93ea0`, before the D5 documentation edits. Not pushed. None of the 6 commits changes a file under the D5 watch paths | `git rev-list --left-right --count origin/develop...HEAD`; `git status`; `git diff --name-only origin/develop HEAD` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` = `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | Committed as `cf105bf` (parent `4b6d9c8`) | `git log` |
 | Deployment-readiness changes | Committed locally as `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), not pushed | `git log` |
 | Customer application hostname (ADR-0008) | Committed locally as `90a1906` (documentation only), not pushed | `git log` |
 | Deployment readiness verification | Committed locally as `c43bd10` (documentation only), not pushed | `git log` |
+| Pages deployment decisions (D3) | Committed locally as `7d93ea0` (documentation only), not pushed | `git log` |
 | `nityagati-web` tags | none | `git tag` |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
 | `FactoryFlow360` | `develop` at `d35d068` (decision-log entry for ADR-0008), 1 commit ahead of `origin/develop` (`ed221e4`) and 0 behind, not pushed. Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
@@ -48,7 +49,7 @@ deployed**. Hosting, DNS for `admin.nityagati.com`, Cloudflare Access and produc
 | Zone-level HSTS for `nityagati.com` | **Off**, and stays off (D6, decided 2026-12-04). `nityagati.com` and `www.nityagati.com`, the two hostnames checked, send no `Strict-Transport-Security` header | Cloudflare dashboard (project owner) and public response headers, 2026-12-04 |
 | Production CORS allows the Console origin | **Blocked**. `CORS_ALLOWED_ORIGINS` exists in the production env file; its value is unknown | FactoryFlow360 `docs/ops/production.md` §10; last checked 2026-10-30 |
 | Public website `nityagati.com` | **Verified** live (2026-10-30). Untouched by M1 | `git status -- apps/website` is clean |
-| Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration, project `nityagati-web`, root directory `apps/website`, build command `npm run build`, output directory `out`, build system V3, production branch `develop`, automatic production deployments enabled, build watch paths `*` (every push to `develop` deploys the website). No environment variables shown in the dashboard. The build log shows Node.js 22.23.4 and npm 10.9.9. **Not yet verified:** whether Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default | Cloudflare dashboard screenshots shared 2026-12-04 (project owner); GitHub check runs on `ed99844` and `1f40eaf` (last deployment, 2026-10-29) |
+| Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration, project `nityagati-web`, root directory `apps/website`, build command `npm run build`, output directory `out`, build system V3, production branch `develop`, automatic production deployments enabled, build watch paths `*` (every push to `develop` deploys the website; the D5 change is approved but **not yet applied**). No environment variables shown in the dashboard. The build log shows Node.js 22.23.4 and npm 10.9.9. **Not yet verified:** whether Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default | Cloudflare dashboard screenshots shared 2026-12-04 (project owner); GitHub check runs on `ed99844` and `1f40eaf` (last deployment, 2026-10-29) |
 | Website preview and `pages.dev` URLs | Preview deployments are public by default; their restriction is not enabled. `nityagati-web.pages.dev` and per-deployment URLs are public (no Access) | Dashboard screenshots and public requests, 2026-12-04 |
 
 ## Feature status — Management Console
@@ -165,7 +166,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. The later commits `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906` and `c43bd10` are local only |
+| 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. The later commits `4b6d9c8`, `cf105bf`, `7713cbb`, `90a1906`, `c43bd10` and `7d93ea0` are local only |
 | 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for deploy | Open (last checked 2026-10-30) |
 | 3 | `admin.nityagati.com` has no DNS or hosting | Blocker for deploy | Open |
 | 4 | `Organization.is_active` was previously unenforced | — | Resolved in code (`141f053`), with tests |
@@ -198,9 +199,10 @@ Windows. The website install tree and export matched the deployed baseline. See
 1. **403 vs 401 for a deactivated organization** (finding 5). Recommendation: keep 403 and handle
    `Organization is deactivated` explicitly in both Android apps.
 2. **Console hosting**: a second Cloudflare Pages project with Cloudflare Access on the custom domain and the
-   `pages.dev` URLs (decided 2026-12-04). Pending: the website build watch paths (D5). Decided 2026-12-04:
-   production branch `develop` with automatic production deployments and no preview deployments (D3),
-   zone-level HSTS stays off (D6), the smoke test writes nothing through the Console (D8), and real
+   `pages.dev` URLs (decided 2026-12-04). Decided 2026-12-04: production branch `develop` with automatic
+   production deployments and no preview deployments (D3); website build watch paths `apps/website/*`,
+   `package.json`, `.npmrc`, `.nvmrc`, `.node-version` (D5, **not yet applied**: the Cloudflare setting is still
+   `*`); zone-level HSTS stays off (D6); the smoke test writes nothing through the Console (D8); and real
    provisioning waits for the owner-password fix (D9)
    ([deployment.md](../management-console/deployment.md#decisions)).
 3. **Durable audit guarantees** (finding 6).
@@ -211,19 +213,19 @@ Windows. The website install tree and export matched the deployed baseline. See
 
 ### P0 — review and protect
 
-1. The deployment-readiness changes are committed locally (`7713cbb`), not pushed. Pushing needs approval. A
-   push to `develop` also deploys the website build.
+1. The deployment-readiness changes are committed locally (`7713cbb`), not pushed. Pushing needs approval. Until
+   the D5 watch paths are applied, a push to `develop` also deploys the website build.
 2. Backend security workstream: stronger generated owner passwords, login rate limiting, and a staff
    self-service password change (findings 12, 14 and 17).
 
 ### P1 — first deployment
 
 3. Follow [deployment.md](../management-console/deployment.md#7-deployment-procedure): record the current CORS
-   value (read only; the website Pages settings were recorded 2026-12-04), push, create the Pages project, add
-   the custom domain, then Cloudflare Access immediately (Cloudflare cannot add a custom domain that already
-   has an Access policy), first on the custom domain and then on the `pages.dev` URLs, then backend CORS, then
-   the production smoke test, which also checks the timezone display without writes (finding 15). Every step
-   needs approval.
+   value (read only; the website Pages settings were recorded 2026-12-04), apply and verify the D5 website
+   watch paths (step 3a) **before** pushing, push, create the Pages project, add the custom domain, then
+   Cloudflare Access immediately (Cloudflare cannot add a custom domain that already has an Access policy),
+   first on the custom domain and then on the `pages.dev` URLs, then backend CORS, then the production smoke
+   test, which also checks the timezone display without writes (finding 15). Every step needs approval.
 4. Website `npm audit` (finding 27), as its own task.
 5. Tag the web release.
 

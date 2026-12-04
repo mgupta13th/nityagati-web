@@ -16,7 +16,8 @@ Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Access → Cloudflar
 
 - The Console is a static single-page app. It has no server code and no secrets. Every `VITE_*` value is public.
 - It runs as a **second Cloudflare Pages project** connected to the same GitHub repository as the website,
-  with its own root directory. The website project is not changed by this procedure.
+  with its own root directory. The website project changes in one place only: its build watch paths, in
+  step 3a (D5).
 - **Cloudflare Access is required** in front of `admin.nityagati.com` and in front of the project's `pages.dev`
   hostnames: `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` deployment or preview URL
   (both decided 2026-12-04). Only Nityagati staff can reach the sign-in page. Access is defence in depth: the
@@ -28,7 +29,7 @@ Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Access → Cloudflar
 | Fact | Status |
 |---|---|
 | The website deploys from this repository through Cloudflare Pages Git integration; every push to `develop` deploys it | Verified ([AGENTS.md](../../AGENTS.md), status.md) |
-| The website's Pages project is `nityagati-web`: root directory **`apps/website`**, build command **`npm run build`**, output directory **`out`**, build system **V3**, production branch **`develop`**, automatic production deployments **enabled**, build watch paths **`*`** (every push to `develop` builds and deploys the website). Preview deployments are public by default; their restriction is **not enabled**. **No** environment variables are shown in the dashboard. Its build log shows Node.js **22.23.4** and npm **10.9.9** | **Verified** 2026-12-04: Cloudflare dashboard screenshots shared by the project owner. Project name also in the GitHub check run on `1f40eaf` |
+| The website's Pages project is `nityagati-web`: root directory **`apps/website`**, build command **`npm run build`**, output directory **`out`**, build system **V3**, production branch **`develop`**, automatic production deployments **enabled**, build watch paths **`*`** (every push to `develop` builds and deploys the website; the D5 change is approved but **not yet applied**). Preview deployments are public by default; their restriction is **not enabled**. **No** environment variables are shown in the dashboard. Its build log shows Node.js **22.23.4** and npm **10.9.9** | **Verified** 2026-12-04: Cloudflare dashboard screenshots shared by the project owner. Project name also in the GitHub check run on `1f40eaf` |
 | Whether the website's Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default | **Not yet verified** |
 | `nityagati.com` is a Cloudflare zone | **Verified** 2026-12-04: its nameservers are `dante.ns.cloudflare.com` and `destiny.ns.cloudflare.com` (public DNS) |
 | `admin.nityagati.com` has no DNS record | **Verified** 2026-12-04: NXDOMAIN (public DNS) |
@@ -59,6 +60,7 @@ All of these must be true before step 4 of the procedure (the push).
    `npm run build`, the headless browser suite, and the local header check (section 6).
 3. A clean Linux build matches the Windows build (done 2026-12-04, section 6).
 4. Approvals for every production step (Cloudflare, DNS, Access, VPS, push).
+5. The website's build watch paths approved in D5 are applied and verified (step 3a).
 
 ## 3. Pages project configuration
 
@@ -261,7 +263,8 @@ Each step needs approval. Stop at the first unexpected result.
 | 1 | Commit the reviewed changes on `develop` | No | `git status` clean |
 | 2 | Read, without changing, the website Pages project settings (root directory, build command, output, watch paths, Node version, production branch) and record them in status.md | Read only | Settings recorded. **Done** 2026-12-04 from dashboard screenshots (section 1). Not yet verified: whether the website's Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default |
 | 3 | Read the current `CORS_ALLOWED_ORIGINS` value on the VPS (`docker-compose.prod.env`) without printing other values | Read only | Value recorded |
-| 4 | Push `develop` | Yes (website deploys: its watch paths are `*`, unless D5 is approved and applied before this step) | Website build succeeds; `https://nityagati.com` and its pages unchanged. If D5 was applied first: no new website deployment and no Cloudflare Pages check on the pushed commit |
+| 3a | Website Pages project → Settings → Build → Build watch paths: set the include paths approved in D5 (`apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`), exclude paths empty. Change nothing else on the website project. **Must be done and verified before step 4** | Yes (website project setting) | The setting reads back exactly those five include paths and no exclude paths. Screenshots before and after show no other setting changed |
+| 4 | Push `develop`. **Only after step 3a is verified.** Cloudflare ignores watch paths for a push with 20 or more commits or 3000 or more changed files (docs, *Build watch paths*, read 2026-12-04); keep the push below both | Yes | The push changes nothing under `apps/website/` or the root build files, so: no new website deployment and no Cloudflare Pages check on the pushed commit; `https://nityagati.com` and its pages unchanged. If a website build starts anyway, let it finish, check the site, and stop before step 5 |
 | 5 | Create the `nityagati-admin` Pages project with section 3's settings | Yes | First build succeeds; Linux build log shows `npm ci` and `vite build`. From here until step 8, `nityagati-admin.pages.dev` and its deployment URLs are public |
 | 6 | Check `https://nityagati-admin.pages.dev` | Yes | Headers present (section 4), deep link loads, sign-in page renders. Sign-in is expected to fail (CORS) |
 | 7 | Add the custom domain `admin.nityagati.com` in the Pages project; let Pages create the DNS record. Check the zone features (section 5) for this hostname | Yes | Certificate active. Until step 8 the sign-in page is publicly reachable, but nobody can sign in: production CORS does not allow this origin until step 9 |
@@ -319,10 +322,16 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
 
 ## 10. Risks
 
-- **A push to `develop` is a website production deploy.** Push as its own step and check the website.
+- **Until D5 is applied, a push to `develop` is a website production deploy** (watch paths `*`). Apply and
+  verify D5 in step 3a, then push as its own step and check the website.
 - **Website project settings** are recorded in section 1. The source of its Node.js version is not yet
-  verified. Creating the second project must not edit the website project. Setting the website's build watch
-  paths is a separate change that needs approval (D5, pending).
+  verified. Creating the second project must not edit the website project. The only website change is the
+  build watch paths (D5, decided 2026-12-04, not yet applied; step 3a).
+- **Watch-path base directory.** Cloudflare's documentation does not state whether watch paths are relative to
+  the repository root or to the project's root directory; its examples are repository-relative, which D5
+  assumes. If that assumption were wrong, `apps/website/*` would never match and website changes would stop
+  deploying without an error. The first push after step 3a that changes `apps/website/` must produce a website
+  deployment. If it does not, deploy manually and revisit the watch paths.
 - **Backend container recreation** interrupts the API for a few seconds and touches the production
   environment file. Use the existing image; do not rebuild.
 - **Owner passwords created through the Console are 6 digits** with no forced change (finding 14). Real
@@ -346,7 +355,7 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
 | — | Production timezone verified during the production smoke test | **Decided** 2026-12-04 (method: D8) |
 | — | Website npm audit handled as a separate task | **Decided** 2026-12-04 |
 | D3 | Production branch and preview deployments for `nityagati-admin` | **Decided** 2026-12-04: production branch `develop`, automatic production deployments enabled, preview deployments None. Root directory `apps/admin`, build command `npm ci && npm run build`, output `dist`, Node.js 22 (section 3) |
-| D5 | Website build watch paths | **Pending approval.** Currently `*`: every push builds the website. Proposed, not approved: include `apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`, set before step 4 |
+| D5 | Website build watch paths | **Decided** 2026-12-04: include `apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`; no exclude paths. **Not yet applied:** the Cloudflare setting is still `*`. Apply and verify it in step 3a, before the push (step 4) |
 | D6 | Zone-level HSTS | **Decided** 2026-12-04: keep it off. The Console sends host-only HSTS from `_headers` |
 | D8 | What the production smoke test may write | **Decided** 2026-12-04: nothing through the Console. The timezone is verified against the existing 3 December 2026 audit event (section 8, item 8) |
 | D9 | Real organization provisioning before the owner-password fix | **Decided** 2026-12-04: prohibited until owner-password security (finding 14) is fixed |
