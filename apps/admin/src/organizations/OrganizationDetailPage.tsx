@@ -1,178 +1,209 @@
-import { useEffect, useState } from "react";
+import { Button, Paper, Stack, Text, Title } from "@mantine/core";
+import type { ReactNode } from "react";
+import { IconHistory, IconPlayerPlay, IconPlayerStop, IconUsers } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
-import { ApiError } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
-import { fetchOrganization, setOrganizationStatus, type OrganizationDetail } from "./organizationsApi";
+import { errorMessage, isNotFoundError } from "../api/client";
+import { CopyableText } from "../components/CopyableText";
+import { DateText } from "../components/DateText";
+import { DetailList } from "../components/DetailList";
+import { confirmAction, notifySuccess } from "../components/feedback";
+import { PageHeader } from "../components/PageHeader";
+import { EmptyState, ErrorState, FormError, LoadingState } from "../components/states";
+import { ActiveStatusBadge } from "../components/StatusBadge";
+import { useOrganization, useSetOrganizationStatus } from "./queries";
 
-type LoadState = "loading" | "loaded" | "not-found" | "error";
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Paper p="lg">
+      <Stack gap="md">
+        <Title order={2} size="h5">
+          {title}
+        </Title>
+        {children}
+      </Stack>
+    </Paper>
+  );
+}
 
 export default function OrganizationDetailPage() {
-  const { organizationId } = useParams<{ organizationId: string }>();
-  const { token } = useAuth();
+  const { organizationId = "" } = useParams<{ organizationId: string }>();
+  const query = useOrganization(organizationId);
+  const statusMutation = useSetOrganizationStatus(organizationId);
 
-  const [organization, setOrganization] = useState<OrganizationDetail | null>(null);
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  const [statusPending, setStatusPending] = useState(false);
-  const [statusError, setStatusError] = useState<string | null>(null);
+  const baseCrumbs = [
+    { label: "Overview", to: "/" },
+    { label: "Organizations", to: "/organizations" },
+  ];
 
-  useEffect(() => {
-    if (!token || !organizationId) {
-      return;
+  if (query.isPending) {
+    return (
+      <>
+        <PageHeader title="Organization" breadcrumbs={[...baseCrumbs, { label: "Loading..." }]} />
+        <LoadingState label="Loading organization..." />
+      </>
+    );
+  }
+
+  if (query.isError) {
+    if (isNotFoundError(query.error)) {
+      return (
+        <>
+          <PageHeader title="Organization not found" breadcrumbs={[...baseCrumbs, { label: "Not found" }]} />
+          <Paper>
+            <EmptyState
+              title="Organization not found"
+              description="It may have been deleted, or the link is incorrect."
+              action={
+                <Button component={Link} to="/organizations" variant="default" size="xs">
+                  Back to organizations
+                </Button>
+              }
+            />
+          </Paper>
+        </>
+      );
     }
+    return (
+      <>
+        <PageHeader title="Organization" breadcrumbs={[...baseCrumbs, { label: "Error" }]} />
+        <ErrorState
+          message={errorMessage(query.error, "Unable to load this organization. Please try again.")}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </>
+    );
+  }
 
-    let cancelled = false;
-    setState("loading");
-    setError(null);
-
-    fetchOrganization(token, organizationId)
-      .then((response) => {
-        if (cancelled) return;
-        setOrganization(response);
-        setState("loaded");
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (err instanceof ApiError && err.status === 404) {
-          setState("not-found");
-          return;
-        }
-        setError(
-          err instanceof ApiError ? err.message : "Unable to load this organization. Please try again.",
-        );
-        setState("error");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, organizationId]);
+  const organization = query.data;
+  const statusPending = statusMutation.isPending;
 
   async function handleToggleStatus() {
-    if (!token || !organization || statusPending) {
-      return;
-    }
-
+    if (statusPending) return;
     const nextActive = !organization.is_active;
 
+    // Deactivation removes customer access, so it needs confirmation.
+    // Activation restores access and does not (original behaviour).
     if (!nextActive) {
-      const confirmed = window.confirm(
-        `Deactivate ${organization.name}? Its users will not be able to sign in, and any of their ` +
-          `current sessions stop working on their next request. This can be reversed at any time.`,
-      );
-      if (!confirmed) {
-        return;
-      }
+      const confirmed = await confirmAction({
+        title: `Deactivate ${organization.name}?`,
+        message:
+          "Its users will not be able to sign in, and any of their current sessions stop working on their " +
+          "next request. This can be reversed at any time.",
+        confirmLabel: "Deactivate",
+        destructive: true,
+      });
+      if (!confirmed) return;
     }
 
-    setStatusError(null);
-    setStatusPending(true);
-
+    statusMutation.reset();
     try {
-      const updated = await setOrganizationStatus(token, organization.id, nextActive);
-      setOrganization(updated);
-    } catch (err) {
-      setStatusError(
-        err instanceof ApiError ? err.message : "Unable to update this organization. Please try again.",
+      const updated = await statusMutation.mutateAsync(nextActive);
+      notifySuccess(
+        `${updated.name} is now ${updated.is_active ? "active" : "inactive"}.`,
+        updated.is_active ? "Organization activated" : "Organization deactivated",
       );
-    } finally {
-      setStatusPending(false);
+    } catch {
+      // Shown inline below via statusMutation.error.
     }
   }
 
   return (
-    <section>
-      <p>
-        <Link to="/organizations">&larr; Back to Organizations</Link>
-      </p>
+    <>
+      <PageHeader
+        title={organization.name}
+        badge={<ActiveStatusBadge active={organization.is_active} />}
+        breadcrumbs={[...baseCrumbs, { label: organization.name }]}
+        actions={
+          <>
+            <Button
+              component={Link}
+              to={`/organizations/${organization.id}/users`}
+              variant="default"
+              leftSection={<IconUsers size={16} />}
+            >
+              Users
+            </Button>
+            <Button
+              component={Link}
+              to={`/audit-events?organization_id=${organization.id}`}
+              variant="default"
+              leftSection={<IconHistory size={16} />}
+            >
+              Audit events
+            </Button>
+            <Button
+              color={organization.is_active ? "red" : "green"}
+              variant={organization.is_active ? "outline" : "filled"}
+              leftSection={organization.is_active ? <IconPlayerStop size={16} /> : <IconPlayerPlay size={16} />}
+              loading={statusPending}
+              onClick={handleToggleStatus}
+            >
+              {organization.is_active ? "Deactivate" : "Activate"}
+            </Button>
+          </>
+        }
+      />
 
-      {state === "loading" && <p>Loading organization...</p>}
+      <Stack gap="lg">
+        {statusMutation.isError && (
+          <FormError message={errorMessage(statusMutation.error, "Unable to update this organization. Please try again.")} />
+        )}
 
-      {state === "not-found" && <p>Organization not found.</p>}
+        {!organization.is_active && (
+          <Text size="sm" c="dimmed">
+            This organization is inactive. Its users cannot sign in to Nityagati apps until it is activated.
+          </Text>
+        )}
 
-      {state === "error" && <p role="alert">{error}</p>}
+        <Section title="Organization">
+          <DetailList
+            items={[
+              { label: "Name", value: organization.name },
+              { label: "Status", value: <ActiveStatusBadge active={organization.is_active} /> },
+              { label: "Organization ID", value: <CopyableText value={organization.id} label="Copy organization ID" /> },
+              { label: "Created", value: <DateText value={organization.created_at} format="datetime" /> },
+            ]}
+          />
+        </Section>
 
-      {state === "loaded" && organization && (
-        <>
-          <h2>{organization.name}</h2>
+        <Section title="Contact">
+          <DetailList
+            items={[
+              { label: "Mobile", value: organization.mobile },
+              { label: "Email", value: organization.email },
+              { label: "Address", value: organization.address },
+            ]}
+          />
+        </Section>
 
-          <p>
-            <Link to={`/organizations/${organization.id}/users`}>Users</Link>
-          </p>
+        {(organization.gstin || organization.pan) && (
+          <Section title="Tax and registration">
+            <DetailList
+              items={[
+                ...(organization.gstin ? [{ label: "GSTIN", value: organization.gstin }] : []),
+                ...(organization.pan ? [{ label: "PAN", value: organization.pan }] : []),
+              ]}
+            />
+          </Section>
+        )}
 
-          <section>
-            <h3>Organization</h3>
-            <dl>
-              <dt>Name</dt>
-              <dd>{organization.name}</dd>
-              <dt>Status</dt>
-              <dd>
-                {organization.is_active ? "Active" : "Inactive"}{" "}
-                <button type="button" disabled={statusPending} onClick={handleToggleStatus}>
-                  {statusPending
-                    ? "Updating..."
-                    : organization.is_active
-                      ? "Deactivate"
-                      : "Activate"}
-                </button>
-              </dd>
-              <dt>Organization ID</dt>
-              <dd>{organization.id}</dd>
-              <dt>Created</dt>
-              <dd>{new Date(organization.created_at).toLocaleDateString()}</dd>
-            </dl>
-            {statusError && <p role="alert">{statusError}</p>}
-          </section>
-
-          <section>
-            <h3>Contact</h3>
-            <dl>
-              <dt>Mobile</dt>
-              <dd>{organization.mobile ?? "—"}</dd>
-              <dt>Email</dt>
-              <dd>{organization.email ?? "—"}</dd>
-              <dt>Address</dt>
-              <dd>{organization.address ?? "—"}</dd>
-            </dl>
-          </section>
-
-          {(organization.gstin || organization.pan) && (
-            <section>
-              <h3>Tax / Registration</h3>
-              <dl>
-                {organization.gstin && (
-                  <>
-                    <dt>GSTIN</dt>
-                    <dd>{organization.gstin}</dd>
-                  </>
-                )}
-                {organization.pan && (
-                  <>
-                    <dt>PAN</dt>
-                    <dd>{organization.pan}</dd>
-                  </>
-                )}
-              </dl>
-            </section>
+        <Section title="Owner">
+          {organization.owner ? (
+            <DetailList
+              items={[
+                { label: "Name", value: organization.owner.name },
+                { label: "Mobile", value: organization.owner.mobile },
+                { label: "Email", value: organization.owner.email },
+              ]}
+            />
+          ) : (
+            <Text size="sm" c="dimmed">
+              No owner is currently recorded for this organization.
+            </Text>
           )}
-
-          <section>
-            <h3>Owner</h3>
-            {organization.owner ? (
-              <dl>
-                <dt>Name</dt>
-                <dd>{organization.owner.name}</dd>
-                <dt>Mobile</dt>
-                <dd>{organization.owner.mobile}</dd>
-                <dt>Email</dt>
-                <dd>{organization.owner.email ?? "—"}</dd>
-              </dl>
-            ) : (
-              <p>No owner is currently recorded for this organization.</p>
-            )}
-          </section>
-        </>
-      )}
-    </section>
+        </Section>
+      </Stack>
+    </>
   );
 }

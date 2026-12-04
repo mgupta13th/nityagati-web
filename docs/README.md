@@ -8,7 +8,8 @@
 4. The app you are working on:
    - Management Console: [requirements](management-console/requirements.md) →
      [security & audit](management-console/security-and-audit.md) →
-     [API contracts](management-console/api-contracts.md)
+     [API contracts](management-console/api-contracts.md) →
+     [development and testing](management-console/development.md)
    - Web ERP (future): [web-erp/README.md](web-erp/README.md)
 5. [decisions/](decisions/README.md) — architecture decision records.
 
@@ -21,9 +22,10 @@ docs/
 ├── management-console/
 │   ├── requirements.md                v1 scope, features, acceptance criteria, per-feature status
 │   ├── security-and-audit.md          session, authorization, org status enforcement, audit, secrets
-│   └── api-contracts.md               verified backend endpoints the Console uses
+│   ├── api-contracts.md               verified backend endpoints the Console uses
+│   └── development.md                 local setup, configuration, tests
 ├── web-erp/README.md                  future customer-facing app: scope boundary and prerequisites
-├── decisions/                         ADRs 0001–0006
+├── decisions/                         ADRs 0001–0007
 └── project/status.md                  status matrix, evidence, issues, next actions
 ```
 

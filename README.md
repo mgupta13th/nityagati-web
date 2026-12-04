@@ -6,6 +6,7 @@ own `package-lock.json`. This is not an npm workspace, and there is nothing to i
 ```bash
 cd apps/website && npm ci && npm run build   # public website → apps/website/out/
 cd apps/admin   && npm ci && npm run build   # Management Console → apps/admin/dist/
+cd apps/admin   && npm test                  # Management Console tests (Vitest)
 ```
 
 Pushing to `develop` triggers a Cloudflare Pages build and deploy of the public website.
@@ -14,7 +15,7 @@ Pushing to `develop` triggers a Cloudflare Pages build and deploy of the public 
 
 - `apps/website/` — public marketing website (`nityagati.com`), Next.js static export. Live.
 - `apps/admin/` — **Nityagati Management Console**, the internal Platform Staff application for managing
-  organizations. React + Vite + TypeScript. Calls the shared Nityagati backend (`api.nityagati.com`).
+  organizations. React, Vite, TypeScript and Mantine. Calls the shared Nityagati backend (`api.nityagati.com`).
   Not yet deployed — see [docs/project/status.md](docs/project/status.md).
 
 ## Not yet present

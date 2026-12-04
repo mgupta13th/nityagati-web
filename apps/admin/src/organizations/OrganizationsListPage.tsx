@@ -1,126 +1,154 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Anchor, Box, Button, Group, LoadingOverlay, Paper, Table, Text } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { ApiError } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
-import { fetchOrganizations, type OrganizationSummary } from "./organizationsApi";
+import { errorMessage } from "../api/client";
+import { DateText } from "../components/DateText";
+import { ListFooter, totalPagesFor } from "../components/ListFooter";
+import { PageHeader } from "../components/PageHeader";
+import { SearchForm } from "../components/SearchForm";
+import { EmptyState, ErrorState, LoadingState } from "../components/states";
+import { ActiveStatusBadge } from "../components/StatusBadge";
+import { useListParams } from "../lib/useListParams";
+import { useOrganizationsList } from "./queries";
 
 const PAGE_SIZE = 20;
 
-type LoadState = "loading" | "loaded" | "error";
-
 export default function OrganizationsListPage() {
-  const { token } = useAuth();
+  const { page, search, setPage, setSearch } = useListParams();
+  const query = useOrganizationsList({ search: search || undefined, page, size: PAGE_SIZE });
 
-  const [items, setItems] = useState<OrganizationSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    let cancelled = false;
-    setState("loading");
-    setError(null);
-
-    fetchOrganizations(token, { search: search || undefined, page, size: PAGE_SIZE })
-      .then((response) => {
-        if (cancelled) return;
-        setItems(response.items);
-        setTotal(response.total);
-        setHasMore(response.has_more);
-        setState("loaded");
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(
-          err instanceof ApiError ? err.message : "Unable to load organizations. Please try again.",
-        );
-        setState("error");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, page, search]);
-
-  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
+  let content;
+  if (query.isPending) {
+    content = <LoadingState label="Loading organizations..." />;
+  } else if (query.isError) {
+    content = (
+      <Box p="md">
+        <ErrorState
+          message={errorMessage(query.error, "Unable to load organizations. Please try again.")}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </Box>
+    );
+  } else if (query.data.items.length === 0) {
+    const data = query.data;
+    const beyondLastPage = data.total > 0 && page > totalPagesFor(data.total, PAGE_SIZE);
+    content = beyondLastPage ? (
+      <EmptyState
+        title="This page is empty"
+        action={
+          <Button variant="default" size="xs" onClick={() => setPage(1)}>
+            Go to the first page
+          </Button>
+        }
+      />
+    ) : search ? (
+      <EmptyState
+        title="No matching organizations"
+        description={`Nothing matches “${search}”. Search looks at organization name, mobile and email.`}
+        action={
+          <Button variant="default" size="xs" onClick={() => setSearch("")}>
+            Clear search
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        title="No organizations yet"
+        description="Create the first customer organization to get started."
+        action={
+          <Button component={Link} to="/organizations/new" size="xs" leftSection={<IconPlus size={14} />}>
+            Create organization
+          </Button>
+        }
+      />
+    );
+  } else {
+    const data = query.data;
+    content = (
+      <>
+        <Box pos="relative">
+          <LoadingOverlay visible={query.isPlaceholderData} overlayProps={{ blur: 1 }} loaderProps={{ size: "sm" }} />
+          <Table.ScrollContainer minWidth={760}>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Organization</Table.Th>
+                  <Table.Th>Mobile</Table.Th>
+                  <Table.Th>Email</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                  <Table.Th>Created</Table.Th>
+                  <Table.Th aria-label="Actions" />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.items.map((organization) => (
+                  <Table.Tr key={organization.id}>
+                    <Table.Td>
+                      <Anchor component={Link} to={`/organizations/${organization.id}`} fw={500} size="sm">
+                        {organization.name}
+                      </Anchor>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{organization.mobile ?? "—"}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" style={{ overflowWrap: "anywhere" }}>
+                        {organization.email ?? "—"}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <ActiveStatusBadge active={organization.is_active} />
+                    </Table.Td>
+                    <Table.Td>
+                      <DateText value={organization.created_at} />
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      <Button
+                        component={Link}
+                        to={`/organizations/${organization.id}`}
+                        variant="subtle"
+                        size="xs"
+                        aria-label={`View ${organization.name}`}
+                      >
+                        View
+                      </Button>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Box>
+        <ListFooter page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />
+      </>
+    );
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
   return (
-    <section>
-      <h2>Organizations</h2>
-
-      <p>
-        <Link to="/organizations/new">+ Create Organization</Link>
-      </p>
-
-      <form onSubmit={handleSearchSubmit}>
-        <label htmlFor="org-search">Search</label>
-        <br />
-        <input
-          id="org-search"
-          type="text"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Name, mobile, or email"
-        />
-        <button type="submit">Search</button>
-      </form>
-
-      {state === "loading" && <p>Loading organizations...</p>}
-
-      {state === "error" && <p role="alert">{error}</p>}
-
-      {state === "loaded" && items.length === 0 && <p>No organizations found.</p>}
-
-      {state === "loaded" && items.length > 0 && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th>Organization</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((organization) => (
-                <tr key={organization.id}>
-                  <td>{organization.name}</td>
-                  <td>{organization.is_active ? "Active" : "Inactive"}</td>
-                  <td>{new Date(organization.created_at).toLocaleDateString()}</td>
-                  <td>
-                    <Link to={`/organizations/${organization.id}`}>View</Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <p>
-            Page {page} of {totalPages} ({total} total)
-          </p>
-          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
-            Previous
-          </button>
-          <button type="button" disabled={!hasMore} onClick={() => setPage((current) => current + 1)}>
-            Next
-          </button>
-        </>
-      )}
-    </section>
+    <>
+      <PageHeader
+        title="Organizations"
+        description="Customer organizations on the Nityagati platform."
+        breadcrumbs={[{ label: "Overview", to: "/" }, { label: "Organizations" }]}
+        actions={
+          <Button component={Link} to="/organizations/new" leftSection={<IconPlus size={16} />}>
+            Create organization
+          </Button>
+        }
+      />
+      <Paper p={0}>
+        <Group p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
+          <SearchForm
+            id="org-search"
+            label="Search organizations"
+            placeholder="Name, mobile, or email"
+            value={search}
+            onSearch={setSearch}
+          />
+        </Group>
+        {content}
+      </Paper>
+    </>
   );
 }

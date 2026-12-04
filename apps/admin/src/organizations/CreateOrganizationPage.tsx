@@ -1,22 +1,20 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, Group, Paper, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
+import { IconBuilding } from "@tabler/icons-react";
+import { useState } from "react";
+import { useForm, type FieldPath } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { ApiError } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
-import { createOrganization, type CreateOrganizationResponse } from "./organizationsApi";
+import { ApiError, errorMessage } from "../api/client";
+import { DetailList } from "../components/DetailList";
+import { notifySuccess } from "../components/feedback";
+import { OneTimeCredential } from "../components/OneTimeCredential";
+import { PageHeader } from "../components/PageHeader";
+import { FormError } from "../components/states";
+import { createOrganizationSchema, type CreateOrganizationValues } from "../lib/validation";
+import type { CreateOrganizationResponse } from "./organizationsApi";
+import { useCreateOrganization } from "./queries";
 
-interface FormState {
-  name: string;
-  mobile: string;
-  email: string;
-  gstin: string;
-  pan: string;
-  address: string;
-  owner_name: string;
-  owner_mobile: string;
-  owner_email: string;
-}
-
-const EMPTY_FORM: FormState = {
+const EMPTY_FORM: CreateOrganizationValues = {
   name: "",
   mobile: "",
   email: "",
@@ -28,36 +26,87 @@ const EMPTY_FORM: FormState = {
   owner_email: "",
 };
 
-export default function CreateOrganizationPage() {
-  const { token } = useAuth();
+const FIELD_NAMES = Object.keys(EMPTY_FORM) as FieldPath<CreateOrganizationValues>[];
+
+const BREADCRUMBS = [
+  { label: "Overview", to: "/" },
+  { label: "Organizations", to: "/organizations" },
+  { label: "Create organization" },
+];
+
+function CreatedOrganization({ result }: { result: CreateOrganizationResponse }) {
   const navigate = useNavigate();
+  const [acknowledged, setAcknowledged] = useState(false);
+  const needsAcknowledgement = Boolean(result.generated_password);
+  const canLeave = !needsAcknowledgement || acknowledged;
 
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <PageHeader title="Organization created" breadcrumbs={BREADCRUMBS} />
+      <Paper p="lg" maw={720}>
+        <Stack gap="lg">
+          <Text size="sm">
+            <Text span fw={600}>
+              {result.organization_name}
+            </Text>{" "}
+            was created and provisioned. Its owner can sign in with their mobile number and the password below.
+          </Text>
+          <DetailList
+            items={[
+              { label: "Organization", value: result.organization_name },
+              { label: "Owner mobile", value: result.owner_mobile },
+            ]}
+          />
+          {result.generated_password && (
+            <OneTimeCredential
+              label="Generated owner password"
+              password={result.generated_password}
+              acknowledged={acknowledged}
+              onAcknowledgedChange={setAcknowledged}
+            />
+          )}
+          <Group gap="sm">
+            <Button disabled={!canLeave} onClick={() => navigate(`/organizations/${result.organization_id}`)}>
+              View organization
+            </Button>
+            <Button variant="default" disabled={!canLeave} onClick={() => navigate("/organizations")}>
+              Back to organizations
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
+    </>
+  );
+}
+
+export default function CreateOrganizationPage() {
+  const mutation = useCreateOrganization();
   const [result, setResult] = useState<CreateOrganizationResponse | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  function update(field: keyof FormState) {
-    return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setForm((current) => ({ ...current, [field]: event.target.value }));
-    };
-  }
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<CreateOrganizationValues>({
+    resolver: zodResolver(createOrganizationSchema),
+    defaultValues: EMPTY_FORM,
+  });
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submitting = mutation.isPending;
 
-    // Belt-and-braces against a duplicate submission alongside the
-    // disabled submit button below (covers a fast double Enter-press
-    // that fires before React re-renders the disabled state).
-    if (submitting || !token) {
-      return;
-    }
-
-    setError(null);
-    setSubmitting(true);
+  async function onSubmit(form: CreateOrganizationValues) {
+    // Guard against a duplicate submission (e.g. a fast double Enter)
+    // alongside the disabled submit button.
+    if (submitting) return;
+    setFormError(null);
 
     try {
-      const response = await createOrganization(token, {
+      // Same payload as before: trimmed values, empty optional fields
+      // omitted. No operator and no password: the backend derives the
+      // operator from the session and always generates the password.
+      const response = await mutation.mutateAsync({
         name: form.name.trim(),
         mobile: form.mobile.trim() || undefined,
         email: form.email.trim() || undefined,
@@ -68,134 +117,148 @@ export default function CreateOrganizationPage() {
         owner_mobile: form.owner_mobile.trim(),
         owner_email: form.owner_email.trim() || undefined,
       });
+      notifySuccess(`${response.organization_name} was created.`, "Organization created");
       setResult(response);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Unable to create organization. Please try again.",
-      );
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        for (const [field, message] of Object.entries(error.fieldErrors)) {
+          if ((FIELD_NAMES as string[]).includes(field)) {
+            setError(field as FieldPath<CreateOrganizationValues>, { message });
+          }
+        }
+      }
+      setFormError(errorMessage(error, "Unable to create organization. Please try again."));
     }
   }
 
-  // Success state -- shown in place of the form, not auto-navigated away
-  // from, so the one-time generated password can actually be read/copied
-  // before it's gone. "Navigate back to Organizations List" is the
-  // explicit button below, not an automatic redirect.
   if (result) {
-    return (
-      <section>
-        <h2>Organization created</h2>
-        <p>
-          <strong>{result.organization_name}</strong> was created successfully.
-        </p>
-        <dl>
-          <dt>Owner mobile</dt>
-          <dd>{result.owner_mobile}</dd>
-          {result.generated_password && (
-            <>
-              <dt>Generated owner password</dt>
-              <dd>
-                <code>{result.generated_password}</code>
-              </dd>
-            </>
-          )}
-        </dl>
-        {result.generated_password && (
-          <p role="alert">Record this password now -- it will not be shown again.</p>
-        )}
-        <button type="button" onClick={() => navigate("/organizations")}>
-          Done -- Back to Organizations List
-        </button>
-      </section>
-    );
+    return <CreatedOrganization result={result} />;
   }
 
   return (
-    <section>
-      <h2>Create Organization</h2>
+    <>
+      <PageHeader
+        title="Create organization"
+        description="Provision a new customer organization with its owner account and default setup."
+        breadcrumbs={BREADCRUMBS}
+      />
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Stack gap="lg" maw={880}>
+          <Paper p="lg">
+            <Stack gap="md">
+              <Group gap="xs">
+                <IconBuilding size={18} stroke={1.6} />
+                <Title order={2} size="h5">
+                  Organization
+                </Title>
+              </Group>
+              <TextInput
+                id="org-name"
+                label="Name"
+                withAsterisk
+                disabled={submitting}
+                error={errors.name?.message}
+                {...register("name")}
+              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <TextInput
+                  id="org-mobile"
+                  label="Mobile"
+                  inputMode="numeric"
+                  placeholder="10 digits"
+                  disabled={submitting}
+                  error={errors.mobile?.message}
+                  {...register("mobile")}
+                />
+                <TextInput
+                  id="org-email"
+                  label="Email"
+                  type="email"
+                  disabled={submitting}
+                  error={errors.email?.message}
+                  {...register("email")}
+                />
+                <TextInput
+                  id="org-gstin"
+                  label="GSTIN"
+                  placeholder="e.g. 22AAAAA0000A1Z5"
+                  disabled={submitting}
+                  error={errors.gstin?.message}
+                  {...register("gstin")}
+                />
+                <TextInput
+                  id="org-pan"
+                  label="PAN"
+                  placeholder="e.g. AAAAA0000A"
+                  disabled={submitting}
+                  error={errors.pan?.message}
+                  {...register("pan")}
+                />
+              </SimpleGrid>
+              <Textarea
+                id="org-address"
+                label="Address"
+                autosize
+                minRows={2}
+                disabled={submitting}
+                error={errors.address?.message}
+                {...register("address")}
+              />
+            </Stack>
+          </Paper>
 
-      <form onSubmit={handleSubmit}>
-        <fieldset disabled={submitting}>
-          <legend>Organization</legend>
+          <Paper p="lg">
+            <Stack gap="md">
+              <Title order={2} size="h5">
+                Owner
+              </Title>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <TextInput
+                  id="owner-name"
+                  label="Name"
+                  withAsterisk
+                  disabled={submitting}
+                  error={errors.owner_name?.message}
+                  {...register("owner_name")}
+                />
+                <TextInput
+                  id="owner-mobile"
+                  label="Mobile"
+                  description="Used to sign in. Must not belong to another user."
+                  inputMode="numeric"
+                  placeholder="10 digits"
+                  withAsterisk
+                  disabled={submitting}
+                  error={errors.owner_mobile?.message}
+                  {...register("owner_mobile")}
+                />
+                <TextInput
+                  id="owner-email"
+                  label="Email"
+                  type="email"
+                  disabled={submitting}
+                  error={errors.owner_email?.message}
+                  {...register("owner_email")}
+                />
+              </SimpleGrid>
+              <Text size="sm" c="dimmed">
+                A temporary password is generated automatically and shown once after creation.
+              </Text>
+            </Stack>
+          </Paper>
 
-          <div>
-            <label htmlFor="org-name">Name *</label>
-            <br />
-            <input id="org-name" type="text" value={form.name} onChange={update("name")} required />
-          </div>
-          <div>
-            <label htmlFor="org-mobile">Mobile</label>
-            <br />
-            <input id="org-mobile" type="text" value={form.mobile} onChange={update("mobile")} />
-          </div>
-          <div>
-            <label htmlFor="org-email">Email</label>
-            <br />
-            <input id="org-email" type="email" value={form.email} onChange={update("email")} />
-          </div>
-          <div>
-            <label htmlFor="org-gstin">GSTIN</label>
-            <br />
-            <input id="org-gstin" type="text" value={form.gstin} onChange={update("gstin")} />
-          </div>
-          <div>
-            <label htmlFor="org-pan">PAN</label>
-            <br />
-            <input id="org-pan" type="text" value={form.pan} onChange={update("pan")} />
-          </div>
-          <div>
-            <label htmlFor="org-address">Address</label>
-            <br />
-            <textarea id="org-address" value={form.address} onChange={update("address")} />
-          </div>
-        </fieldset>
+          <FormError message={formError} />
 
-        <fieldset disabled={submitting}>
-          <legend>Owner</legend>
-
-          <div>
-            <label htmlFor="owner-name">Name *</label>
-            <br />
-            <input
-              id="owner-name"
-              type="text"
-              value={form.owner_name}
-              onChange={update("owner_name")}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="owner-mobile">Mobile *</label>
-            <br />
-            <input
-              id="owner-mobile"
-              type="text"
-              value={form.owner_mobile}
-              onChange={update("owner_mobile")}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="owner-email">Email</label>
-            <br />
-            <input
-              id="owner-email"
-              type="email"
-              value={form.owner_email}
-              onChange={update("owner_email")}
-            />
-          </div>
-          <p>A temporary password will be generated automatically and shown once after creation.</p>
-        </fieldset>
-
-        {error && <p role="alert">{error}</p>}
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Creating..." : "Create Organization"}
-        </button>{" "}
-        <Link to="/organizations">Cancel</Link>
+          <Group gap="sm">
+            <Button type="submit" loading={submitting}>
+              Create organization
+            </Button>
+            <Button component={Link} to="/organizations" variant="default" disabled={submitting}>
+              Cancel
+            </Button>
+          </Group>
+        </Stack>
       </form>
-    </section>
+    </>
   );
 }

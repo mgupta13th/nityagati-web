@@ -29,7 +29,8 @@ duplication between two real apps is demonstrated ([ADR-0001](docs/decisions/000
 ## Commands
 
 ```bash
-cd apps/admin   && npm ci && npm run build   # Management Console: tsc --noEmit + vite build (the only automated check today)
+cd apps/admin   && npm ci && npm run build   # Management Console: tsc --noEmit + vite build
+cd apps/admin   && npm test                  # Management Console: Vitest unit + integration tests (no network)
 cd apps/admin   && npm run dev               # Management Console dev server (Vite)
 cd apps/website && npm ci && npm run build   # public website static export to apps/website/out/
 ```
@@ -40,8 +41,10 @@ same build as `nityagati.com`). **A push to `develop` is a production website de
 root `package.json`, `.npmrc`, `.nvmrc` or anything under `apps/website/` must be verified with a Linux
 `npm ci && npm run build` from `apps/website/` before pushing.
 
-The admin app reads `VITE_API_BASE_URL` from `apps/admin/.env.development` / `.env.production`.
-Those files contain only public base URLs. Anything prefixed `VITE_` ships to the browser.
+The admin app reads `VITE_API_BASE_URL` (and `VITE_SERVER_TIMESTAMPS`) from `apps/admin/.env.development` /
+`.env.production`. Those files contain only public values. Anything prefixed `VITE_` ships to the browser.
+Local setup, configuration and tests: [docs/management-console/development.md](docs/management-console/development.md).
+On Windows, run Vitest from an upper-case drive path (`D:\...`), not `d:\...`.
 
 ## Hard rules
 
@@ -71,8 +74,8 @@ Those files contain only public base URLs. Anything prefixed `VITE_` ships to th
 
 ## Definition of done for a change
 
-1. `npm run build` in `apps/admin/` passes (type check + build). If anything the website build can see
-   changed, `npm run build` in `apps/website/` passes too.
+1. `npm run build` and `npm test` in `apps/admin/` pass. If anything the website build can see changed,
+   `npm run build` in `apps/website/` passes too.
 2. Relevant backend tests pass, run **one suite per pytest process** (see
    [status.md — Verification evidence](docs/project/status.md#verification-evidence)).
 3. Docs updated in the same change: feature status in `docs/project/status.md`, contracts in

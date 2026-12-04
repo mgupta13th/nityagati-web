@@ -1,181 +1,206 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Badge, Box, Button, Group, LoadingOverlay, Paper, Table, Text, Tooltip } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { ApiError } from "../api/client";
+import { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { fetchStaff, setStaffStatus, type StaffAccountSummary } from "./staffApi";
+import { DateText } from "../components/DateText";
+import { confirmAction, notifySuccess } from "../components/feedback";
+import { ListFooter, totalPagesFor } from "../components/ListFooter";
+import { PageHeader } from "../components/PageHeader";
+import { SearchForm } from "../components/SearchForm";
+import { EmptyState, ErrorState, FormError, LoadingState } from "../components/states";
+import { ActiveStatusBadge } from "../components/StatusBadge";
+import { useListParams } from "../lib/useListParams";
+import { useSetStaffStatus, useStaffList } from "./queries";
+import type { StaffAccountSummary } from "./staffApi";
 
 const PAGE_SIZE = 20;
 
-type LoadState = "loading" | "loaded" | "error";
-
 export default function StaffListPage() {
-  const { token, staff: currentStaff } = useAuth();
-
-  const [items, setItems] = useState<StaffAccountSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
+  const { staff: currentStaff } = useAuth();
+  const { page, search, setPage, setSearch } = useListParams();
+  const query = useStaffList({ search: search || undefined, page, size: PAGE_SIZE });
+  const statusMutation = useSetStaffStatus();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
 
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    let cancelled = false;
-    setState("loading");
-    setError(null);
-
-    fetchStaff(token, { search: search || undefined, page, size: PAGE_SIZE })
-      .then((response) => {
-        if (cancelled) return;
-        setItems(response.items);
-        setTotal(response.total);
-        setHasMore(response.has_more);
-        setState("loaded");
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(
-          err instanceof ApiError ? err.message : "Unable to load platform staff. Please try again.",
-        );
-        setState("error");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // reloadToken is bumped after a successful activate/deactivate so the
-    // list reflects the change, without needing a full-page reload.
-  }, [token, page, search, reloadToken]);
-
-  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-  }
+  const pendingId = statusMutation.isPending ? statusMutation.variables?.staffId : undefined;
 
   async function handleToggleStatus(account: StaffAccountSummary) {
-    if (!token || pendingId) {
-      return;
-    }
-
+    if (statusMutation.isPending) return;
     const nextActive = !account.is_active;
 
     if (!nextActive) {
-      const confirmed = window.confirm(
-        `Deactivate ${account.name} (${account.email})? They will no longer be able to sign in, ` +
-          `and their current session (if any) stops working on their next request.`,
-      );
-      if (!confirmed) {
-        return;
-      }
+      const confirmed = await confirmAction({
+        title: `Deactivate ${account.name}?`,
+        message:
+          `${account.email} will no longer be able to sign in, and their current session (if any) stops ` +
+          "working on their next request.",
+        confirmLabel: "Deactivate",
+        destructive: true,
+      });
+      if (!confirmed) return;
     }
 
     setActionError(null);
-    setPendingId(account.id);
-
     try {
-      await setStaffStatus(token, account.id, nextActive);
-      setReloadToken((current) => current + 1);
-    } catch (err) {
-      setActionError(
-        err instanceof ApiError ? err.message : "Unable to update this account. Please try again.",
+      const updated = await statusMutation.mutateAsync({ staffId: account.id, active: nextActive });
+      notifySuccess(
+        `${updated.email} is now ${updated.is_active ? "active" : "inactive"}.`,
+        updated.is_active ? "Staff account activated" : "Staff account deactivated",
       );
-    } finally {
-      setPendingId(null);
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to update this account. Please try again."));
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  let content;
+  if (query.isPending) {
+    content = <LoadingState label="Loading platform staff..." />;
+  } else if (query.isError) {
+    content = (
+      <Box p="md">
+        <ErrorState
+          message={errorMessage(query.error, "Unable to load platform staff. Please try again.")}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </Box>
+    );
+  } else if (query.data.items.length === 0) {
+    const data = query.data;
+    const beyondLastPage = data.total > 0 && page > totalPagesFor(data.total, PAGE_SIZE);
+    content = beyondLastPage ? (
+      <EmptyState
+        title="This page is empty"
+        action={
+          <Button variant="default" size="xs" onClick={() => setPage(1)}>
+            Go to the first page
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        title={search ? "No matching staff accounts" : "No staff accounts"}
+        description={search ? `Nothing matches “${search}”. Search looks at name and email.` : undefined}
+        action={
+          search ? (
+            <Button variant="default" size="xs" onClick={() => setSearch("")}>
+              Clear search
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  } else {
+    const data = query.data;
+    content = (
+      <>
+        <Box pos="relative">
+          <LoadingOverlay visible={query.isPlaceholderData} overlayProps={{ blur: 1 }} loaderProps={{ size: "sm" }} />
+          <Table.ScrollContainer minWidth={680}>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Name</Table.Th>
+                  <Table.Th>Email</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                  <Table.Th>Created</Table.Th>
+                  <Table.Th aria-label="Actions" />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.items.map((account) => {
+                  const isSelf = currentStaff?.id === account.id;
+                  const isPending = pendingId === account.id;
+                  const button = (
+                    <Button
+                      size="xs"
+                      variant={account.is_active ? "subtle" : "light"}
+                      color={account.is_active ? "red" : "green"}
+                      disabled={isSelf || (statusMutation.isPending && !isPending)}
+                      loading={isPending}
+                      onClick={() => handleToggleStatus(account)}
+                      aria-label={`${account.is_active ? "Deactivate" : "Activate"} ${account.email}`}
+                    >
+                      {account.is_active ? "Deactivate" : "Activate"}
+                    </Button>
+                  );
+                  return (
+                    <Table.Tr key={account.id}>
+                      <Table.Td>
+                        <Group gap="xs" wrap="nowrap">
+                          <Text size="sm" fw={500}>
+                            {account.name}
+                          </Text>
+                          {isSelf && (
+                            <Badge size="xs" color="navy">
+                              You
+                            </Badge>
+                          )}
+                        </Group>
+                      </Table.Td>
+                      <Table.Td>
+                        <Text size="sm" style={{ overflowWrap: "anywhere" }}>
+                          {account.email}
+                        </Text>
+                      </Table.Td>
+                      <Table.Td>
+                        <ActiveStatusBadge active={account.is_active} />
+                      </Table.Td>
+                      <Table.Td>
+                        <DateText value={account.created_at} />
+                      </Table.Td>
+                      <Table.Td ta="right">
+                        {isSelf ? (
+                          <Tooltip label="You cannot deactivate your own account">
+                            <span>{button}</span>
+                          </Tooltip>
+                        ) : (
+                          button
+                        )}
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Box>
+        <ListFooter page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />
+      </>
+    );
+  }
 
   return (
-    <section>
-      <h2>Platform Staff</h2>
-
-      <p>
-        <Link to="/staff/new">+ Create Platform Staff</Link>
-      </p>
-
-      <form onSubmit={handleSearchSubmit}>
-        <label htmlFor="staff-search">Search</label>
-        <br />
-        <input
-          id="staff-search"
-          type="text"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Name or email"
-        />
-        <button type="submit">Search</button>
-      </form>
-
-      {actionError && <p role="alert">{actionError}</p>}
-
-      {state === "loading" && <p>Loading platform staff...</p>}
-
-      {state === "error" && <p role="alert">{error}</p>}
-
-      {state === "loaded" && items.length === 0 && <p>No platform staff accounts found.</p>}
-
-      {state === "loaded" && items.length > 0 && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((account) => {
-                const isSelf = currentStaff?.id === account.id;
-                return (
-                  <tr key={account.id}>
-                    <td>{account.name}</td>
-                    <td>{account.email}</td>
-                    <td>{account.is_active ? "Active" : "Inactive"}</td>
-                    <td>{new Date(account.created_at).toLocaleDateString()}</td>
-                    <td>
-                      <button
-                        type="button"
-                        disabled={isSelf || pendingId === account.id}
-                        title={isSelf ? "You cannot deactivate your own account" : undefined}
-                        onClick={() => handleToggleStatus(account)}
-                      >
-                        {pendingId === account.id
-                          ? "Updating..."
-                          : account.is_active
-                            ? "Deactivate"
-                            : "Activate"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <p>
-            Page {page} of {totalPages} ({total} total)
-          </p>
-          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
-            Previous
-          </button>
-          <button type="button" disabled={!hasMore} onClick={() => setPage((current) => current + 1)}>
-            Next
-          </button>
-        </>
+    <>
+      <PageHeader
+        title="Platform Staff"
+        description="Nityagati employees who can sign in to this Console. Every active account has full Console access."
+        breadcrumbs={[{ label: "Overview", to: "/" }, { label: "Platform Staff" }]}
+        actions={
+          <Button component={Link} to="/staff/new" leftSection={<IconPlus size={16} />}>
+            Create staff account
+          </Button>
+        }
+      />
+      {actionError && (
+        <Box mb="md">
+          <FormError message={actionError} />
+        </Box>
       )}
-    </section>
+      <Paper p={0}>
+        <Group p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
+          <SearchForm
+            id="staff-search"
+            label="Search platform staff"
+            placeholder="Name or email"
+            value={search}
+            onSearch={setSearch}
+          />
+        </Group>
+        {content}
+      </Paper>
+    </>
   );
 }

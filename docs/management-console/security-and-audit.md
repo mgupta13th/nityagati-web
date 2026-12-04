@@ -1,8 +1,13 @@
 # Management Console — security, authorization and audit
 
-Behaviour below is verified against `FactoryFlow360/backend` code at commit `1ec20d4` (tag
-`v3.15.0-platform-staff-console`) and its test suites, run locally on 2026-10-30. File references are
-relative to `FactoryFlow360/backend/`.
+Backend behaviour below was verified against `FactoryFlow360/backend` code at commit `1ec20d4` (tag
+`v3.15.0-platform-staff-console`) and its test suites, run locally on 2026-10-30. The Platform Staff API,
+schema, service and dependency files are unchanged through `ed221e4` (`git diff 1ec20d4 ed221e4` on those
+files is empty; only the database-role startup guard changed). Frontend behaviour is as of M1 (2026-12-04).
+File references are relative to `FactoryFlow360/backend/` unless they start with `apps/`.
+
+This document describes controls, not an audit. No comprehensive security review or penetration test of the
+Console has been performed.
 
 ## Credentials and secrets
 
@@ -13,7 +18,7 @@ relative to `FactoryFlow360/backend/`.
 | `PLATFORM_ADMIN_API_KEY` (`X-Platform-Admin-Key`) | Operator tooling: org reset/delete | **Never** |
 | `ORGANIZATION_PROVISIONING_API_KEY` (`X-Organization-Provisioning-Key`) | Operator tooling: `POST /organization-provisioning` | **Never** |
 | Customer JWT (`JWT_SECRET_KEY`) | ERP and Workforce apps | Never in the Console |
-| Generated owner and staff passwords | Shown once in the success response | Displayed once. Never stored or logged by the UI. |
+| Generated owner and staff passwords | Shown once in the success response | Displayed once. Held in memory only: in the page's state and, while that page is open, its create mutation (`gcTime: 0`, so TanStack Query drops it when the page closes). Never written to browser storage, notifications, logs or the URL. Until "I have recorded this password securely" is ticked, every in-app navigation (links, menus, breadcrumbs, browser Back/Forward) and Sign out asks before discarding it, and closing or reloading the tab asks for confirmation (`apps/admin/src/components/OneTimeCredential.tsx`, `discardGuard.tsx`). A failed copy shows an error notification that does not contain the password, and selects the password for manual copying. A session ended by the backend (401) cannot be held. |
 
 Any `VITE_*` variable is compiled into public JavaScript. So no secret may ever be read through
 `import.meta.env`. If a future Console feature needs an API-key-protected capability, the backend must
@@ -26,7 +31,19 @@ See [ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md).
 - Login: `POST /platform-admin/auth/login`. It returns `access_token` and a staff summary. There is no refresh token.
 - Lifetime: `PLATFORM_STAFF_TOKEN_EXPIRE_MINUTES`, default **60** (`app/dependencies/platform_staff.py:84`).
 - Storage: `sessionStorage["nityagati_admin_platform_staff_token"]`, so the session ends when the tab closes.
-- On load: the token is validated with `GET /platform-admin/auth/me` before the UI is rendered.
+- On load: the token is validated with `GET /platform-admin/auth/me` before the UI is rendered. **Only a 401
+  removes the stored token.** A network failure, timeout or 5xx (for example 503, staff secret not configured)
+  keeps the token and shows "Unable to check your session" with **Try again** and **Sign out**
+  (`apps/admin/src/auth/AuthContext.tsx`, `RequireAuth.tsx`).
+- During use, a 401 on any token-bearing request signs the user out ("Your session has ended"). The handler
+  only acts if the rejected token is still the current one, so a late 401 from an old token cannot sign out a
+  newer session, and several simultaneous 401s end the session once (regression tests in
+  `src/test/auth.test.tsx`, "session races"). After signing in again, the user returns to the page they were on. Only same-app paths are
+  accepted as the return target.
+- Signing out, or any session end, clears TanStack Query's cache, so one person's data is never shown to the
+  next person on the same tab.
+- The Account page shows the token's expiry time. It reads the JWT `exp` claim for display only; the signature
+  is not checked in the browser, and authorization is always the backend's.
 - Live re-check: every request reloads the `PlatformStaff` row and rejects it if it is missing or inactive
   (`app/dependencies/platform_staff.py:181`). A staff member who is deactivated loses access on their next request.
 - Self-protection: staff cannot deactivate their own account (`app/services/platform_staff_management_service.py`).
@@ -87,12 +104,13 @@ Still to verify or decide:
 
 | Status | Meaning on staff routes | Console behaviour |
 |---|---|---|
-| 401 | Missing, invalid, or expired token, or inactive staff | Global logout → `/login` (except on the login call itself) |
+| 401 | Missing, invalid, or expired token, or inactive staff | Session ends → `/login` with an explanation, then back to the same page (except on the login call itself, where it is a form error) |
 | 403 | Not used by `require_platform_staff` today | Inline message |
 | 404 | Unknown organization or staff ID | "Not found" state |
-| 409 | Duplicate organization name or mobile, duplicate staff email | Inline backend message |
-| 422 | Request validation (FastAPI) | Inline message. `detail` is an array, so the client falls back to status text. ⚠️ Not user-friendly. |
-| 503 | Staff JWT secret not configured | Inline message |
+| 409 | Duplicate organization name or mobile, duplicate staff email, self-deactivation | Inline backend message |
+| 422 | Request validation (FastAPI) | Messages mapped onto the matching form fields ("Please correct the highlighted fields."). On a details page a 422 (malformed ID in the URL) shows "not found". Forms pre-validate with the same rules as the backend, so most 422s never happen. |
+| 5xx / 503 | Server error; staff JWT secret not configured | Inline message with **Try again**. Never signs the user out. Reads retry automatically up to twice. |
+| no response | Network failure, or timeout (30 s reads, 60 s writes). The deadline covers reading the response body too, so a response whose headers arrive but whose body stalls also times out. An error status whose body stalls keeps its status (a stalled 401 still ends the session) | As 5xx. A failed write says the change "may or may not have been saved" and is **never retried automatically**, so an organization cannot be provisioned twice by a retry. |
 
 ## Audit behaviour
 

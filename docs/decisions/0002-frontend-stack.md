@@ -1,6 +1,7 @@
 # ADR-0002 — Frontend stack
 
-- **Status:** Accepted. Partially adopted. UI library choice open.
+- **Status:** Accepted. The UI library choice was made in [ADR-0007](0007-mantine-ui-library.md) (Mantine), and the
+  stack was adopted in `apps/admin` in M1 (2026-12-04). The "Current state" section below describes 2026-10-30.
 - **Source:** Project direction for Nityagati Web (restated 2026-10-30). React + Vite is also in *Product &
   Application Architecture v1* §17.
 

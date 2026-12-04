@@ -1,67 +1,110 @@
 # Project status — verified baseline
 
-**Last verified:** 2026-10-30. Re-verify anything older than the latest backend or web commit before relying on it.
+**Last verified:** 2026-12-04. Re-verify anything older than the latest backend or web commit before relying on it.
 
 ## Summary
 
-The Management Console v1 is **code-complete locally and backed by passing backend tests**. It is **not deployed**
-and **cannot work in production as configured**, because `admin.nityagati.com` has no DNS record and the
-production API's CORS policy rejects that origin. The web repository has **12 commits that are not pushed**: 9 Console commits, the independent-install build fix, and two documentation commits.
+The Management Console v1 has been rebuilt on Mantine (task M1): a responsive application shell, an Overview
+dashboard, a My Account page, readable Audit Logs, and hardened session and error handling. A review
+correction pass then protected one-time passwords from every way of leaving the page, added session-race
+regression tests, dropped generated passwords from the mutation cache, reported copy failures, and made request
+timeouts cover the response body. It was **verified locally** with 97 automated tests and a 38-step
+headless-Chrome walkthrough against a local backend on a disposable database. The M1 implementation is **uncommitted** (only its dependency commit `4b6d9c8` is
+committed, locally). The Console is **not deployed**. Hosting, DNS for `admin.nityagati.com` and production
+CORS are still missing; those were last checked on 2026-10-30.
 
 ## Repository state
 
-| Item | Observed | Evidence |
+| Item | Observed (2026-12-04) | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop`, **ahead of `origin/develop` by 12**, behind 0 | `git rev-list --left-right --count origin/develop...HEAD` → `0 12` |
-| Post-Console commits (local, unpushed) | `436dd82` build fix: root `workspaces` and root `package-lock.json` removed, `apps/admin/package-lock.json` added ([ADR-0006](../decisions/0006-independent-app-installs.md)). `08c0874`: this documentation set. Then a status-update commit. Working tree clean | `git log origin/develop..HEAD`, `git status` |
-| Unpushed commits | `6474b8e` scaffold → `361a37d` audit events page (all Console work) | `git log` |
+| `nityagati-web` branch | `develop`, ahead of `origin/develop` by 1 (`4b6d9c8`, M1 dependencies), not pushed | `git status --branch` |
+| Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` = `1f40eaf`) | remote-tracking reflog |
+| M1 implementation | Uncommitted working-tree changes in `apps/admin/` and `docs/`; awaiting review | `git status` |
 | `nityagati-web` tags | none | `git tag` |
-| `FactoryFlow360` | `master` == `origin/master` at `1ec20d4`; tag `v3.15.0-platform-staff-console` → `1ec20d4` | `git rev-parse v3.15.0-platform-staff-console^{commit}` |
-| Backend latest migration | `0019_platform_audit_events.py` | `backend/migrations/versions/` |
+| Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
+| `FactoryFlow360` | `develop` at `ed221e4`. Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git log`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
+| Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
 | `apps/erp/` | does not exist | file listing |
 
 ## Deployment state
 
-| Item | Status | Evidence (2026-10-30, read-only requests) |
+| Item | Status | Evidence |
 |---|---|---|
-| Backend at `api.nityagati.com` running | **Verified** | `GET /health` → 200 |
-| Backend includes all Console endpoints | **Verified** | `GET /openapi.json` lists every path in [api-contracts.md](../management-console/api-contracts.md) |
-| Deployed backend commit == `1ec20d4` | **Unknown** | The paths match `31109c6`+. `1ec20d4` changes only deploy config, which OpenAPI cannot show |
-| Production DB at revision `0019` | **Unknown** | Previously reported. Not verifiable without authenticated or DB access |
-| Platform Staff env vars set in production | **Unknown** | Wired in `docker-compose.yml` by `1ec20d4`. Values not observable |
-| A Platform Staff account exists in production | **Unknown** | — |
-| Console hosted at `admin.nityagati.com` | **Blocked** — not deployed | DNS: *Non-existent domain* |
-| Production CORS allows Console origin | **Blocked** | `OPTIONS` with `Origin: https://admin.nityagati.com` → 400, no `access-control-allow-origin` |
-| Public website `nityagati.com` | **Verified** live | `GET` → 200 |
-| Website build/deploy pipeline | **Verified:** Cloudflare Pages Git integration, building on push | GitHub check run `Cloudflare Pages` → "Deploy successful" on `ed99844`; `nityagati-web.pages.dev` and `nityagati.com` serve the same build (`page-838289aafaf50938.js`) |
-| Pages root directory / build command / Node version | **Unknown** | Cloudflare dashboard not inspected. Inferred root dir `apps/website` (at `ed99844` the repo root had no lockfile or scripts) |
+| Backend at `api.nityagati.com` | **Verified** running `v3.16.0-db-role-separation`, migration `0019` | FactoryFlow360 deployment record §48 (2026-12-03) |
+| Platform Staff configured in production | **Verified**: staff login, `/auth/me` and a status change succeeded, and the audit event was written | same record (2026-12-03) |
+| Production database timezone (affects displayed times) | **Unknown**. Assumed UTC (`postgres` image default) | needs a read-only `SHOW timezone;` |
+| Console hosted at `admin.nityagati.com` | **Blocked**: not deployed, no DNS | last checked 2026-10-30 |
+| Production CORS allows the Console origin | **Blocked** | last checked 2026-10-30 |
+| Public website `nityagati.com` | **Verified** live (2026-10-30). Untouched by M1 | `git status -- apps/website` is clean |
+| Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration. Every push to `develop` deploys the website | GitHub check run on `ed99844` |
 
-## Feature status — Management Console v1
+## Feature status — Management Console
 
-Details and acceptance criteria: [requirements.md](../management-console/requirements.md).
+Key: **Auto** = covered by automated tests (Vitest, fake backend). **Browser** = exercised in the local
+headless-Chrome run against a real local backend. **Prod** = verified in production.
 
-| Feature | Backend | Frontend | Production |
-|---|---|---|---|
-| Staff login & session | Verified (tests) | Implemented (build passes) | Blocked |
-| Organizations list | Verified | Implemented | Blocked |
-| Create organization | Verified | Implemented | Blocked |
-| Organization details | Verified | Implemented | Blocked |
-| Organization users (read-only) | Verified | Implemented | Blocked |
-| Activate / deactivate | Verified | Implemented | Blocked |
-| `Organization.is_active` enforcement | Verified (code + tests) | n/a | Unknown |
-| Staff accounts | Verified | Implemented | Blocked |
-| Audit events viewer | Verified | Implemented | Blocked |
-| UI library / TanStack Query / RHF+Zod | n/a | **Not adopted** ([ADR-0002](../decisions/0002-frontend-stack.md)) | — |
-| Frontend automated tests | n/a | **None** | — |
+| Feature | Backend | Auto | Browser | Prod |
+|---|---|---|---|---|
+| Staff login, session check, expiry handling, redirect-back | Verified (tests) | ✅ | ✅ | Blocked |
+| Temporary failure keeps the session (network/5xx) | n/a | ✅ | ✅ (API host blocked) | Blocked |
+| Overview (real totals, latest 5 events) | Verified | ✅ | ✅ | Blocked |
+| Organizations list (name, mobile, email, status, created; search; pagination) | Verified | ✅ | ✅ | Blocked |
+| Create organization (validation, one-time password, copy, copy failure) | Verified | ✅ | ✅ | Blocked |
+| One-time password protection (links, menus, breadcrumbs, Back/Forward, Sign out, tab reload) | n/a | ✅ | ✅ (programmatic `navigate()`: Auto only) | Blocked |
+| Organization details | Verified | ✅ | ✅ | Blocked |
+| Organization users | Verified | ✅ | ✅ | Blocked |
+| Activate / deactivate with confirmation | Verified | ✅ | ✅ | Blocked |
+| Platform Staff list, create, activate/deactivate, self-protection | Verified | ✅ | ✅ | Blocked |
+| Audit Logs (labels, summaries, details, filters) | Verified | ✅ | ✅ | Blocked |
+| My Account (read-only) | n/a | ✅ | ✅ | Blocked |
+| Shell: responsive sidebar, account menu, breadcrumbs, not-found, error boundary | n/a | ✅ | ✅ (1280/768/375 px) | Blocked |
+| Staff password change | **Not available** (no endpoint) | — | — | Deferred |
+| Owner password recovery | **Not available** | — | — | Deferred (separate workstream) |
 
-"Implemented" for the frontend means it type-checks and builds, and its code was reviewed. No browser walkthrough
-against a running backend was performed in this verification.
+No person has used the Console interactively. Visual review was limited to screenshots from the headless run.
 
 ## Verification evidence
 
-**Backend tests** (`FactoryFlow360/backend`, local PostgreSQL, disposable per-suite databases; never the dev or production DB):
+### M1 frontend after the correction pass (2026-12-04, Windows 11, Node 22.15.1, npm 11.4.2, from a clean `npm ci`)
 
-| Suite | Result (2026-10-30) |
+| Check | Result |
+|---|---|
+| `npm ci` | exit 0. 170 packages. Lockfile unchanged by `npm ci` |
+| Lockfile vs `4b6d9c8` | 85 → 171 entries. 0 removed. 0 existing versions or checksums changed |
+| `npm run typecheck` | exit 0 (also clean with `--noUnusedLocals --noUnusedParameters`) |
+| `npm test` | **97 passed, 0 failed**, 8 files. No React warnings in the output. Each new protection was also broken on purpose once (8 changes) to confirm its tests fail, then restored |
+| `npm run build` | exit 0. JS 876.81 kB (265.75 kB gzip), CSS 254.85 kB (36.99 kB gzip). Vite's advisory chunk-size warning. The data router added about 54 kB (React Router 38 → 92 kB) |
+| Secret scan of `src`, `.env*`, `dist` | No API-key headers, `*_API_KEY`, `SECRET_KEY` or staff JWT names |
+| `npm audit` | 3 high, all in packages present before M1: `react-router` 7.18.4, `vite` 8.3.0, `source-map-js`. Not fixed in M1 |
+| Linux build | **Not re-run** after M1 |
+
+**Local browser run (2026-12-04, after the correction pass): 38/38 steps passed, 0 browser console errors or
+warnings.** The original 23 steps ran unchanged first, followed by 15 new ones.
+
+- **Setup:** headless Chrome driven over the DevTools protocol (scratch script, not committed) against the Vite
+  dev server and a local FactoryFlow360 backend (`ed221e4`, uvicorn on 127.0.0.1:8010).
+- **Database:** a disposable database `ff360_console_e2e_*` at `0019 (head)`, with system data and one staff
+  account. It was dropped afterwards. The developer database was not used.
+- **Steps covered:** login redirect and redirect-back, form validation, wrong password, organization create
+  with one-time password and acknowledgement, deactivate with cancel and confirm, activate, users, list search,
+  staff create, self-protection, staff deactivation, audit filters and details, invalid-ID rejection, Overview
+  totals, mobile navigation at 375 px, account, not-found, API outage keeping the session, invalid token
+  signing out.
+- **New steps:** with an unrecorded password on screen, the sidebar, breadcrumb, header home link, account-menu
+  link, browser Back, browser Forward and Sign out each asked first and Stay kept the password, URL and session;
+  a real tab reload showed Chrome's native leave-page prompt; a refused clipboard write showed an error without
+  the password and selected it; a real click copied it (clipboard permission granted to the local origin); Back
+  + discard and Sign out + discard (staff password) left as asked; no prompt after acknowledgement.
+- **HTTP errors seen:** only the expected ones: the deliberate wrong-password 401, two blocked requests, and the
+  invalid-token 401 on `/auth/me`, sent twice within 6 ms because React StrictMode runs the session check twice
+  in the dev server (the superseded check is discarded; the same pair appears in the first run's backend log).
+
+### Backend tests (2026-10-30)
+
+These were not re-run in M1, which changed no backend code. Results were from `FactoryFlow360/backend`, local
+PostgreSQL, disposable per-suite databases:
+
+| Suite | Result |
 |---|---|
 | `tests/platform_staff_auth` | 13 passed |
 | `tests/platform_staff_organizations` | 59 passed |
@@ -72,10 +115,8 @@ against a running backend was performed in this verification.
 | `tests/authentication` | 80 passed |
 | **Total** | **228 passed, 0 failed** |
 
-⚠️ When these suites run **in a single pytest process**, 38 tests fail (190 passed). Each suite's `conftest.py`
-sets process-wide `os.environ` secrets (`JWT_SECRET_KEY`, `PLATFORM_STAFF_JWT_SECRET_KEY`) and database names at
-import time, so the suites collide. This is a test-harness defect, not a product defect. Until it is fixed, run
-one suite per process:
+⚠️ These suites collide when run in a single pytest process (process-wide `os.environ` secrets at import
+time). Run one suite per process:
 
 ```bash
 cd FactoryFlow360/backend
@@ -85,86 +126,77 @@ for s in platform_staff_auth platform_staff_organizations platform_staff_account
 done
 ```
 
-**Independent installs** ([ADR-0006](../decisions/0006-independent-app-installs.md)), 2026-10-30. Linux = WSL Ubuntu 22.04 x86_64,
-Node 22.15.1 / npm 10.9.2, from LF exports matching what GitHub serves. This is **not** the Cloudflare Pages build image.
+### Independent installs (ADR-0006, 2026-10-30)
 
-| Check | Result |
-|---|---|
-| `apps/website/package.json` + `package-lock.json` vs `origin/develop` | Byte-identical (`git diff --quiet origin/develop -- apps/website`) |
-| `npm prefix` in `apps/website` / `apps/admin` | Each resolves to its own directory (was the repo root under the workspace) |
-| Website Linux `npm ci` from `apps/website` (baseline `ed99844` vs fixed tree) | Both exit 0. Installed tree identical (31 entries), including `@next/swc-linux-x64-gnu` and `@img/sharp-linux-x64` from the lockfile. `next` 15.5.23, `react`/`react-dom` 19.2.8 |
-| Website Linux `npm run build` | Both exit 0, 49 exported files, no runtime SWC download |
-| Website export comparison | Differs only in webpack runtime chunk ordering. Two builds of the *same* baseline differ identically (control), and the fixed tree's `webpack-30c06512dfc025f3.js` equals one of the baseline's variants |
-| Admin `npm ci && npm run build` from `apps/admin`, clean (Linux and Windows) | Exit 0. Linux rolldown/lightningcss bindings installed. Versions unchanged (react 19.3.0, vite 8.3.0, typescript 5.9.3). Bundle `index-DbTw5_gj.js` is byte-identical to the pre-fix build. `npm ci` leaves the lockfile unchanged |
-
-There are no automated test suites for `apps/website` or `apps/admin`. The type check in `npm run build` is the only check.
-
-**Secrets:** a search of `apps/admin/src`, `apps/admin/.env*` and `apps/admin/dist/` for `X-Platform-Admin-Key`,
-`X-Organization-Provisioning-Key` and `*_API_KEY` finds none. The `.env` files contain only `VITE_API_BASE_URL`.
+The website and admin installed and built independently on Linux (WSL Ubuntu 22.04, Node 22.15.1) and
+Windows. The website install tree and export matched the deployed baseline. See
+[ADR-0006](../decisions/0006-independent-app-installs.md).
 
 ## Findings
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| 1 | 12 unpushed commits (Console, build fix, docs) exist only on one local machine | High (loss risk) | Open. Push needs approval |
-| 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for deploy | Open. Backend env change needs approval |
+| 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. `4b6d9c8` and the M1 working tree are local only |
+| 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for deploy | Open (last checked 2026-10-30) |
 | 3 | `admin.nityagati.com` has no DNS or hosting | Blocker for deploy | Open |
-| 4 | `Organization.is_active` was previously unenforced | — | **Resolved in code** (`141f053`), with tests. Prod check pending |
-| 5 | Android apps sign out only on 401; a deactivated org returns 403, leaving the user stuck on failing screens | Medium (UX) | Open. Decision needed |
-| 6 | Durable audit is best-effort (post-commit, swallowed failures). Staff logins and API-key provisioning are log-only | Medium | Open. Accepted for v1 unless changed |
-| 7 | No staff roles. Any active staff member can create staff and deactivate orgs | Medium | Accepted for v1. Revisit when staff count > ~3 |
+| 4 | `Organization.is_active` was previously unenforced | — | Resolved in code (`141f053`), with tests |
+| 5 | Android apps sign out only on 401; a deactivated org returns 403 | Medium (UX) | Open. Decision needed |
+| 6 | Durable audit is best-effort. Staff logins and API-key provisioning are log-only | Medium | Open. Accepted for v1 unless changed |
+| 7 | No staff roles. Any active staff member can do everything | Medium | Accepted for v1. Stated in the UI |
 | 8 | Backend test suites collide in one process | Low | Open |
-| 9 | Frontend stack not aligned with ADR-0002. No UI library, no tests, no error boundary | Medium | Planned |
-| 10 | 422 validation errors render as status text, not field messages | Low | Planned |
-| 11 | Stale descriptions: `apps/admin/package.json` and `vite.config.ts` comments say "scaffold only"; `apps/website/components/README.md` and `content/README.md` say "intentionally empty" | Low | Not changed (app/website files out of scope for a docs-only pass) |
-| 12 | Login rate limiting for Platform Staff | Unknown | Verify |
-| 13 | Root npm workspace (`6474b8e`) silently moved the website build onto a root lockfile that has Windows-only Next.js/sharp binaries and React 19.3.0, so a push would have changed the production website build | High (prod website) | **Fixed and committed locally** in `436dd82` ([ADR-0006](../decisions/0006-independent-app-installs.md)). Not yet pushed. It ships in the same push as the 9 Console commits, so the workspace layout is never deployed |
+| 9 | Frontend not aligned with ADR-0002; no tests; no error boundary | — | **Resolved in M1** (uncommitted) |
+| 10 | 422 errors rendered as status text | — | **Resolved in M1**: mapped to fields |
+| 11 | Stale "scaffold only" descriptions | Low | Admin fixed in M1. Website `package.json` and `components/` / `content/` READMEs still stale (website out of scope) |
+| 12 | Login rate limiting for Platform Staff and customers | Unknown → none found in code | Open. Backend workstream |
+| 13 | Root npm workspace changed the website build | — | Fixed in `436dd82`. Leftover root `node_modules` removed 2026-12-04 |
+| 14 | Organizations provisioned from the Console get a **6-digit numeric** owner password, with no forced change and no login rate limiting | High | Open. Backend workstream (`generate_temporary_password`) |
+| 15 | Backend timestamps carry no UTC offset. Correct display depends on the database timezone (`VITE_SERVER_TIMESTAMPS`) | Medium | **Unresolved.** The production build assumes UTC, which is not verified; production times may be wrong until `SHOW timezone;` is checked. Backend fix recommended |
+| 16 | 3 high `npm audit` findings in `react-router`, `vite`, `source-map-js` | Medium (dev server / SSR paths; the Console is a client-only SPA) | Open. Separate dependency-update task before deployment |
+| 17 | Platform Staff cannot change their own password (no endpoint) | Medium | Open. Backend workstream |
+| 18 | On Windows, Vitest fails when run from a lower-case drive path | Low (tooling) | Documented in [development.md](../management-console/development.md) |
+| 19 | Bundle 877 kB JS (266 kB gzip) after the data router, triggering Vite's advisory warning | Low | Accepted ([ADR-0007](../decisions/0007-mantine-ui-library.md)). No optimisation in M1 |
+| 20 | In-app navigation (sidebar, breadcrumbs, menu, Sign out, Back) discarded an unrecorded one-time password without warning | Medium | **Resolved in the correction pass**: data router + `useBlocker`, Sign out asks first |
+| 21 | Late and simultaneous 401 handling had no automated test | Medium | **Resolved**: three session-race tests |
+| 22 | Generated passwords stayed in TanStack's mutation cache for about 5 minutes after leaving the page | Low | **Resolved**: `gcTime: 0` on both create mutations |
+| 23 | A failed copy of a generated password was silent | Low | **Resolved**: error notification (no password in it), password selected |
+| 24 | The request timeout stopped once headers arrived, so a stalled body could hang a request | Low | **Resolved**: the deadline covers the body |
 
 ## Open decisions
 
-1. **403 vs 401 for a deactivated organization** (finding 5): either change the backend to 401 (simplest; both
-   Android apps already sign out on 401, but they lose the specific message), or keep 403 and update both
-   Android apps. Recommendation: keep 403 and handle `Organization is deactivated` explicitly in both apps,
-   because it keeps the "your organization is deactivated" message.
-2. **UI library**: MUI vs Mantine (ADR-0002 recommends Mantine).
-3. **Console hosting target** for `admin.nityagati.com`. It must serve SPA fallback to `index.html` and allow CSP headers.
-4. **Durable audit guarantees**: whether audit failure should fail the operation (finding 6).
+1. **403 vs 401 for a deactivated organization** (finding 5). Recommendation: keep 403 and handle
+   `Organization is deactivated` explicitly in both Android apps.
+2. **Console hosting target** for `admin.nityagati.com`. It must serve an SPA fallback to `index.html` and
+   allow CSP headers.
+3. **Durable audit guarantees** (finding 6).
+4. **Owner credential policy** (finding 14): stronger generated passwords, a forced change at first login, rate
+   limiting, and how owner password recovery should work.
 
 ## Next actions (prioritized)
 
-See the implementation plan below. Nothing here has been started.
+### P0 — review and protect
 
-### P0 — protect and unblock (no feature work)
+1. Review and commit the M1 working tree (approval needed). A push to `develop` also deploys the website build.
+2. Backend security workstream: stronger generated owner passwords, login rate limiting, and a staff
+   self-service password change (findings 12, 14 and 17).
 
-1. ~~Commit the independent-install fix and docs~~ (done: `436dd82`, `08c0874`). Push all 12 commits of `nityagati-web/develop` to `origin` in one push *(needs approval)*.
-   **The push deploys the public website** through Cloudflare Pages: watch the Pages build log and check `nityagati.com` afterwards.
-2. Choose hosting for the Console. Create DNS for `admin.nityagati.com`.
-3. Add `https://admin.nityagati.com` to production `CORS_ALLOWED_ORIGINS` and restart the API *(production change, needs approval)*.
-4. Confirm in production that migration `0019` is applied and that `PLATFORM_STAFF_JWT_SECRET_KEY` is set. Create the first
-   staff account through the documented operator path *(production, needs approval)*.
+### P1 — first deployment
 
-### P1 — first deployment and production verification
+3. Dependency-update task for the `npm audit` findings (finding 16), with a full test run.
+4. Read-only check of the production database timezone (finding 15).
+5. Choose hosting, create DNS, add the Console origin to production CORS (production changes, approval needed),
+   deploy `apps/admin` with an SPA fallback, CSP, `noindex` and HTTPS. Then run a production smoke test with a
+   dedicated test organization.
+6. Tag the web release.
 
-5. Deploy `apps/admin` (static build with `VITE_API_BASE_URL=https://api.nityagati.com`, SPA fallback, CSP, HTTPS).
-6. Run a production smoke test with a dedicated test organization: login → list → create → details → users →
-   deactivate (confirm Android login is blocked) → reactivate → audit events show both changes. *(Creates
-   production data; needs approval.)*
-7. Tag the web release.
+### P2 — hardening and growth
 
-### P2 — hardening the Console
-
-8. Decide and implement the 403 handling for deactivated orgs in both Android apps (open decision 1).
-9. Add frontend tests (Vitest + Testing Library) for the auth flow, the 401 handler, and the create-org one-time password.
-10. Add a global error boundary. Show 422 field errors. Add an expiry warning or re-login prompt that keeps the current page.
-11. Add copy-to-clipboard and a leave-page guard on the one-time password screens.
-12. Fix the backend test-suite isolation so the full suite runs in one process.
-
-### P3 — stack alignment (behaviour-preserving)
-
-13. Adopt TanStack Query → UI library → RHF + Zod in `apps/admin`, one commit each (ADR-0002).
-14. Evaluate OpenAPI type generation (ADR-0005). It must be in place before `apps/erp`.
+7. Expiry warning before the 60-minute token runs out.
+8. Linux build re-verification. A CI job for `npm ci && npm test && npm run build` in `apps/admin`.
+9. Decide the 403 handling for deactivated organizations in both Android apps.
+10. Evaluate OpenAPI type generation (ADR-0005) before `apps/erp`.
 
 ### Deferred
 
-Staff roles, durable login audit, org editing, reset/delete through the Console (needs staff-authenticated
-backend routes first), entitlements, billing, and the Web ERP.
+Staff roles, durable login audit, organization editing, reset/delete through the Console (needs
+staff-authenticated backend routes first), entitlements, billing, owner password recovery (separate
+workstream), and the Web ERP.

@@ -1,11 +1,15 @@
 # Management Console — API contracts
 
-The endpoints the Console calls. They were verified on 2026-10-30 in two ways:
+The endpoints the Console calls. M1 (2026-12-04) changed no request or response shape. It added only
+`size=1` and `size=5` list calls on the Overview, which use the existing parameters. They were verified on 2026-10-30 in two ways:
 
 - **Code:** `FactoryFlow360/backend/app/api/platform_staff_*.py`, `platform_audit_events.py` and `schemas/platform_*.py` at `1ec20d4`.
 - **Deployed:** `GET https://api.nityagati.com/openapi.json` lists every path below.
 
-The TypeScript mirrors live in `apps/admin/src/**/*Api.ts` and match these schemas field-for-field.
+The TypeScript mirrors live in `apps/admin/src/**/*Api.ts` and match these schemas field-for-field. On
+2026-12-04 the backend schema files were unchanged at `ed221e4`, and every endpoint below except the API-key
+routes was exercised by a local browser run against that backend (disposable local database, see
+[status](../project/status.md#verification-evidence)).
 
 All routes require `Authorization: Bearer <platform staff token>`, except login. Timestamps are ISO-8601
 strings and IDs are UUID strings.

@@ -36,8 +36,11 @@ token storage key, or a login screen.
 ## Backend integration
 
 - **Transport:** JSON over HTTPS, `Authorization: Bearer <token>`.
-- **Client:** `apps/admin/src/api/client.ts` — hand-written `fetch` wrapper. Extracts `{"detail": "..."}`
-  or `{"detail": {"message": "..."}}` errors. Any token-bearing 401 clears the session globally.
+- **Client:** `apps/admin/src/api/client.ts` — hand-written `fetch` wrapper with timeouts that cover the whole response, body included. Extracts
+  `{"detail": "..."}`, `{"detail": {"message": "..."}}` and FastAPI 422 arrays (mapped to form fields). A
+  token-bearing 401 clears the session globally, if the token is still the current one. Network failures and
+  5xx never sign the user out. TanStack Query wraps the API functions: reads retry only on network failures
+  and 5xx, and writes never retry automatically.
 - **Contracts:** TypeScript interfaces hand-mirrored from backend Pydantic schemas. The platform
   architecture calls for OpenAPI-generated clients; that is not yet adopted
   ([ADR-0005](../decisions/0005-hand-written-api-client-until-openapi-generation.md)).
@@ -51,14 +54,14 @@ token storage key, or a login screen.
 | Concern | Established direction | Current `apps/admin` |
 |---|---|---|
 | Build | React + Vite + TypeScript | ✅ React 19, Vite 8, TS 5.9 |
-| Routing | React Router | ✅ `react-router` 7 (`BrowserRouter`) |
-| UI library | MUI or Mantine (choice open) | ❌ none — unstyled HTML |
-| Server state | TanStack Query | ❌ none — `useEffect` + `useState` |
-| Forms | React Hook Form + Zod | ❌ none — controlled inputs |
-| Tests | — (not specified) | ❌ none |
+| Routing | React Router | ✅ `react-router` 7, data router (`createBrowserRouter`; route objects in `src/app/AppRoutes.tsx`). Needed for `useBlocker` (one-time password protection) |
+| UI library | Mantine ([ADR-0007](../decisions/0007-mantine-ui-library.md)) | ✅ Mantine 9.8.3, Tabler icons, light theme with brand navy |
+| Server state | TanStack Query | ✅ TanStack Query 5 (`*/queries.ts`) |
+| Forms | React Hook Form + Zod | ✅ login, create organization, create staff |
+| Tests | Vitest + Testing Library | ✅ Vitest 5, jsdom, in-memory fake backend |
 
-See [ADR-0002](../decisions/0002-frontend-stack.md). Adoption into the existing Console is a planned,
-approval-gated change, not something to do incidentally.
+See [ADR-0002](../decisions/0002-frontend-stack.md) and [ADR-0007](../decisions/0007-mantine-ui-library.md).
+Adopted in M1 (2026-12-04).
 
 ## Security principles
 
@@ -66,7 +69,8 @@ approval-gated change, not something to do incidentally.
 2. Organization scope comes from the token or the URL path for Platform Staff — never from a request body.
 3. No secrets in the browser ([ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md)).
 4. Short-lived Platform Staff tokens in `sessionStorage`, validated against `/platform-admin/auth/me` on load
-   ([ADR-0003](../decisions/0003-platform-staff-session-model.md)).
+   ([ADR-0003](../decisions/0003-platform-staff-session-model.md)). Only a 401 removes a stored token. A
+   network failure or 5xx keeps it and offers a retry.
 5. Account and organization status are re-checked on every request, so deactivation takes effect without
    token revocation lists.
 6. Generated passwords are shown once and never retrievable again.

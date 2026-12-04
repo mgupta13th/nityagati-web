@@ -1,118 +1,189 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { setUnauthorizedHandler } from "../api/client";
+import { ApiError, errorMessage, setUnauthorizedHandler } from "../api/client";
+import { readTokenExpiry } from "../lib/jwt";
 import { fetchMe, login as loginRequest } from "./platformStaffApi";
 
-// sessionStorage, not localStorage -- a platform-staff session should not
-// silently outlive the tab, per the readiness report's security
-// reasoning. The backend never issues a refresh token (short-lived
-// access token only), so there is nothing longer-lived to protect here.
-const TOKEN_STORAGE_KEY = "nityagati_admin_platform_staff_token";
+// sessionStorage, not localStorage: a Platform Staff session must not
+// outlive the tab (ADR-0003). Only the short-lived access token is stored,
+// never a password. The backend issues no refresh token.
+export const TOKEN_STORAGE_KEY = "nityagati_admin_platform_staff_token";
 
-interface PlatformStaffIdentity {
+export interface PlatformStaffIdentity {
   id: string;
   email: string;
   name: string;
 }
 
-type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+/**
+ * - loading: a stored token is being validated with GET /auth/me.
+ * - authenticated: the backend accepted the token.
+ * - unauthenticated: no token, or the backend rejected it (401).
+ * - error: the token could not be checked (network failure or 5xx). The
+ *   token is kept, because the session may still be valid.
+ */
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "error";
 
-interface AuthContextValue {
+/** Why the user was last signed out, so the login page can explain it. */
+export type SignOutReason = "expired" | null;
+
+interface SessionState {
   status: AuthStatus;
   staff: PlatformStaffIdentity | null;
   token: string | null;
+  sessionError: string | null;
+}
+
+interface AuthContextValue extends SessionState {
+  signOutReason: SignOutReason;
+  expiresAt: Date | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  retrySession: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const SIGNED_OUT: SessionState = { status: "unauthenticated", staff: null, token: null, sessionError: null };
+
+function readStoredToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function initialState(): SessionState {
+  return readStoredToken() ? { ...SIGNED_OUT, status: "loading" } : SIGNED_OUT;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [staff, setStaff] = useState<PlatformStaffIdentity | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<SessionState>(initialState);
+  const [signOutReason, setSignOutReason] = useState<SignOutReason>(null);
 
-  // On load/refresh, a token already in sessionStorage is only a claim --
-  // it may have expired or been issued before the account was
-  // deactivated. Validate it against GET /platform-admin/auth/me (the
-  // same require_platform_staff dependency every protected endpoint
-  // uses) before ever trusting it, exactly mirroring how the backend
-  // itself never trusts a JWT's embedded claims without re-deriving
-  // authorization live.
+  // The token the current session is using, readable from the 401 handler
+  // without re-registering it on every change.
+  const activeTokenRef = useRef<string | null>(null);
+  // Ignores results of superseded session checks (StrictMode double effects,
+  // repeated retries).
+  const checkIdRef = useRef(0);
+
+  const clearSession = useCallback(
+    (reason: SignOutReason) => {
+      checkIdRef.current += 1;
+      activeTokenRef.current = null;
+      try {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch {
+        // Storage unavailable: nothing to remove.
+      }
+      // Never let one session's cached organization/staff data be shown to
+      // the next person who signs in on this tab.
+      queryClient.clear();
+      setSession(SIGNED_OUT);
+      setSignOutReason(reason);
+    },
+    [queryClient],
+  );
+
+  // Registered before the session check below runs, so a 401 from that
+  // check is handled too.
   useEffect(() => {
-    const storedToken = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    setUnauthorizedHandler((rejectedToken) => {
+      const current = activeTokenRef.current ?? readStoredToken();
+      if (rejectedToken === current) {
+        clearSession("expired");
+      }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
 
+  const verifySession = useCallback(() => {
+    const storedToken = readStoredToken();
     if (!storedToken) {
-      setStatus("unauthenticated");
+      setSession(SIGNED_OUT);
       return;
     }
 
+    const checkId = ++checkIdRef.current;
+    setSession({ ...SIGNED_OUT, status: "loading" });
+
+    // A stored token is only a claim: it may have expired or belong to an
+    // account deactivated since. Validate it before trusting it.
     fetchMe(storedToken)
       .then((me) => {
-        setToken(storedToken);
-        setStaff({ id: me.platform_staff_id, email: me.email, name: me.name });
-        setStatus("authenticated");
+        if (checkId !== checkIdRef.current) return;
+        activeTokenRef.current = storedToken;
+        setSession({
+          status: "authenticated",
+          token: storedToken,
+          staff: { id: me.platform_staff_id, email: me.email, name: me.name },
+          sessionError: null,
+        });
       })
-      .catch(() => {
-        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-        setToken(null);
-        setStaff(null);
-        setStatus("unauthenticated");
+      .catch((error: unknown) => {
+        if (checkId !== checkIdRef.current) return;
+        if (error instanceof ApiError && error.status === 401) {
+          clearSession("expired");
+          return;
+        }
+        // Temporary failure: keep the stored token so a retry can succeed.
+        setSession({
+          ...SIGNED_OUT,
+          status: "error",
+          sessionError: errorMessage(error, "Your session could not be checked. Please try again."),
+        });
       });
-  }, []);
+  }, [clearSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await loginRequest(email, password);
-    sessionStorage.setItem(TOKEN_STORAGE_KEY, response.access_token);
-    setToken(response.access_token);
-    setStaff({
-      id: response.platform_staff.id,
-      email: response.platform_staff.email,
-      name: response.platform_staff.name,
-    });
-    setStatus("authenticated");
-  }, []);
-
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken(null);
-    setStaff(null);
-    setStatus("unauthenticated");
-  }, []);
-
-  // Registers this provider's own logout as api/client.ts's single
-  // global 401 handler -- a token-bearing request that comes back 401
-  // anywhere in the app (session expired mid-use, or the account was
-  // just deactivated) clears the session the same way an explicit
-  // logout does; RequireAuth's existing <Navigate> then redirects to
-  // /login declaratively once `status` flips.
-  //
-  // The cleanup below (unregistering on unmount) is included for
-  // correctness even though it's not expected to ever run in practice:
-  // AuthProvider wraps the entire app once, directly inside
-  // BrowserRouter in App.tsx, and is never conditionally rendered or
-  // remounted during this app's lifetime -- it only unmounts when the
-  // whole page does (navigation away, tab close, reload), at which
-  // point the module-level handler reference is discarded anyway. The
-  // cleanup exists so this stays correct even if that assumption ever
-  // changes (e.g. a future test harness mounting/unmounting
-  // AuthProvider repeatedly), not because a stale handler is reachable
-  // today.
   useEffect(() => {
-    setUnauthorizedHandler(logout);
-    return () => setUnauthorizedHandler(null);
-  }, [logout]);
+    verifySession();
+  }, [verifySession]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const response = await loginRequest(email, password);
+      checkIdRef.current += 1;
+      queryClient.clear();
+      try {
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, response.access_token);
+      } catch {
+        // Storage unavailable: the session lasts until the page reloads.
+      }
+      activeTokenRef.current = response.access_token;
+      setSignOutReason(null);
+      setSession({
+        status: "authenticated",
+        token: response.access_token,
+        staff: {
+          id: response.platform_staff.id,
+          email: response.platform_staff.email,
+          name: response.platform_staff.name,
+        },
+        sessionError: null,
+      });
+    },
+    [queryClient],
+  );
+
+  const logout = useCallback(() => clearSession(null), [clearSession]);
+
+  const expiresAt = useMemo(() => readTokenExpiry(session.token), [session.token]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, staff, token, login, logout }),
-    [status, staff, token, login, logout],
+    () => ({ ...session, signOutReason, expiresAt, login, logout, retrySession: verifySession }),
+    [session, signOutReason, expiresAt, login, logout, verifySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,114 +1,142 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, Group, Paper, Stack, Text, TextInput } from "@mantine/core";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { ApiError } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
-import { createStaff, type CreateStaffResponse } from "./staffApi";
+import { ApiError, errorMessage } from "../api/client";
+import { DetailList } from "../components/DetailList";
+import { notifySuccess } from "../components/feedback";
+import { OneTimeCredential } from "../components/OneTimeCredential";
+import { PageHeader } from "../components/PageHeader";
+import { FormError } from "../components/states";
+import { createStaffSchema, type CreateStaffValues } from "../lib/validation";
+import { useCreateStaff } from "./queries";
+import type { CreateStaffResponse } from "./staffApi";
 
-interface FormState {
-  name: string;
-  email: string;
+const BREADCRUMBS = [
+  { label: "Overview", to: "/" },
+  { label: "Platform Staff", to: "/staff" },
+  { label: "Create staff account" },
+];
+
+function CreatedStaff({ result }: { result: CreateStaffResponse }) {
+  const navigate = useNavigate();
+  const [acknowledged, setAcknowledged] = useState(false);
+
+  return (
+    <>
+      <PageHeader title="Staff account created" breadcrumbs={BREADCRUMBS} />
+      <Paper p="lg" maw={720}>
+        <Stack gap="lg">
+          <Text size="sm">
+            <Text span fw={600}>
+              {result.name}
+            </Text>{" "}
+            can now sign in to the Management Console with their email and the password below.
+          </Text>
+          <DetailList
+            items={[
+              { label: "Name", value: result.name },
+              { label: "Email", value: result.email },
+            ]}
+          />
+          <OneTimeCredential
+            label="Generated password"
+            password={result.generated_password}
+            acknowledged={acknowledged}
+            onAcknowledgedChange={setAcknowledged}
+          />
+          <Group>
+            <Button disabled={!acknowledged} onClick={() => navigate("/staff")}>
+              Back to Platform Staff
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
+    </>
+  );
 }
 
-const EMPTY_FORM: FormState = { name: "", email: "" };
-
 export default function CreateStaffPage() {
-  const { token } = useAuth();
-  const navigate = useNavigate();
-
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const mutation = useCreateStaff();
   const [result, setResult] = useState<CreateStaffResponse | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  function update(field: keyof FormState) {
-    return (event: ChangeEvent<HTMLInputElement>) => {
-      setForm((current) => ({ ...current, [field]: event.target.value }));
-    };
-  }
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<CreateStaffValues>({
+    resolver: zodResolver(createStaffSchema),
+    defaultValues: { name: "", email: "" },
+  });
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submitting = mutation.isPending;
 
-    // Belt-and-braces against a duplicate submission alongside the
-    // disabled submit button below -- same pattern as CreateOrganizationPage.
-    if (submitting || !token) {
-      return;
-    }
-
-    setError(null);
-    setSubmitting(true);
-
+  async function onSubmit(form: CreateStaffValues) {
+    if (submitting) return;
+    setFormError(null);
     try {
-      const response = await createStaff(token, {
-        name: form.name.trim(),
-        email: form.email.trim(),
-      });
+      // No password field: the backend always generates one.
+      const response = await mutation.mutateAsync({ name: form.name.trim(), email: form.email.trim() });
+      notifySuccess(`${response.email} can now sign in.`, "Staff account created");
       setResult(response);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Unable to create platform staff account. Please try again.",
-      );
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.fieldErrors.name) setError("name", { message: error.fieldErrors.name });
+        if (error.fieldErrors.email) setError("email", { message: error.fieldErrors.email });
+      }
+      setFormError(errorMessage(error, "Unable to create platform staff account. Please try again."));
     }
   }
 
-  // Success state -- shown in place of the form, not auto-navigated away
-  // from, so the one-time generated password can actually be read/copied
-  // before it's gone. Same pattern as CreateOrganizationPage.
   if (result) {
-    return (
-      <section>
-        <h2>Platform staff account created</h2>
-        <p>
-          <strong>{result.name}</strong> ({result.email}) was created successfully.
-        </p>
-        <dl>
-          <dt>Generated password</dt>
-          <dd>
-            <code>{result.generated_password}</code>
-          </dd>
-        </dl>
-        <p role="alert">Record this password now -- it will not be shown again.</p>
-        <button type="button" onClick={() => navigate("/staff")}>
-          Done -- Back to Platform Staff
-        </button>
-      </section>
-    );
+    return <CreatedStaff result={result} />;
   }
 
   return (
-    <section>
-      <h2>Create Platform Staff Account</h2>
-
-      <form onSubmit={handleSubmit}>
-        <fieldset disabled={submitting}>
-          <div>
-            <label htmlFor="staff-name">Name *</label>
-            <br />
-            <input id="staff-name" type="text" value={form.name} onChange={update("name")} required />
-          </div>
-          <div>
-            <label htmlFor="staff-email">Email *</label>
-            <br />
-            <input
-              id="staff-email"
-              type="email"
-              value={form.email}
-              onChange={update("email")}
-              required
+    <>
+      <PageHeader
+        title="Create staff account"
+        description="Give a Nityagati employee access to this Console. Every active staff account has full access."
+        breadcrumbs={BREADCRUMBS}
+      />
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Paper p="lg" maw={560}>
+          <Stack gap="md">
+            <TextInput
+              id="staff-name"
+              label="Name"
+              withAsterisk
+              disabled={submitting}
+              error={errors.name?.message}
+              {...register("name")}
             />
-          </div>
-          <p>A temporary password will be generated automatically and shown once after creation.</p>
-        </fieldset>
-
-        {error && <p role="alert">{error}</p>}
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Creating..." : "Create Platform Staff"}
-        </button>{" "}
-        <Link to="/staff">Cancel</Link>
+            <TextInput
+              id="staff-email"
+              label="Email"
+              type="email"
+              withAsterisk
+              disabled={submitting}
+              error={errors.email?.message}
+              {...register("email")}
+            />
+            <Text size="sm" c="dimmed">
+              A temporary password is generated automatically and shown once after creation.
+            </Text>
+            <FormError message={formError} />
+            <Group gap="sm">
+              <Button type="submit" loading={submitting}>
+                Create staff account
+              </Button>
+              <Button component={Link} to="/staff" variant="default" disabled={submitting}>
+                Cancel
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
       </form>
-    </section>
+    </>
   );
 }
