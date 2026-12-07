@@ -40,7 +40,8 @@ Defined, tested locally, **not deployed** (details and evidence in [deployment.m
 - Cloudflare Access is **deferred, not rejected** (D10, decided 2026-12-04, superseding the earlier "Access
   required" decision). The initial deployment relies on Platform Staff authentication, backend authorization,
   login rate limiting and production CORS restricted to `https://admin.nityagati.com`, plus a confirmed strong
-  staff password (go-live requirements G1–G3, **not yet applied**). Backend authorization is mandatory
+  staff password (go-live requirements G1–G3: G1 satisfied by owner confirmation 2026-12-07; G2 and G3 **not yet
+  applied**). Backend authorization is mandatory
   regardless of hostname. When Access is added it is an additional layer only. See
   [deployment.md §5](deployment.md#5-access-control).
 
@@ -69,7 +70,9 @@ Defined, tested locally, **not deployed** (details and evidence in [deployment.m
   (`tests/platform_staff_auth/test_authorization.py`). If the staff secret is not configured, staff routes return 503.
 
 Known limitations: there is no idle timeout separate from expiry, no server-side revocation beyond `is_active`,
-and no MFA. Login rate limiting is **Unknown**.
+and no MFA. There is **no login rate limiting** today, in the backend or in production nginx (status finding 12).
+Per-IP limiting at nginx is go-live requirement G2: prepared and rehearsed locally (2026-12-08), **not applied**
+([deployment.md §5](deployment.md#5-access-control)).
 
 ## Authorization
 
