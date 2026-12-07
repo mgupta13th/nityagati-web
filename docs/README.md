@@ -25,7 +25,7 @@ docs/
 │   ├── security-and-audit.md          session, authorization, org status enforcement, audit, secrets
 │   ├── api-contracts.md               verified backend endpoints the Console uses
 │   ├── development.md                 local setup, configuration, tests
-│   └── deployment.md                  Cloudflare Pages + Access, security headers, CORS, smoke test, rollback
+│   └── deployment.md                  Cloudflare Pages, access control (Access deferred), headers, CORS, smoke test, rollback
 ├── web-erp/README.md                  future customer-facing app: scope boundary and prerequisites
 ├── decisions/                         ADRs 0001–0008
 └── project/status.md                  status matrix, evidence, issues, next actions

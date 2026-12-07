@@ -37,8 +37,12 @@ Defined, tested locally, **not deployed** (details and evidence in [deployment.m
   injects styles at runtime; scripts never get it.
 - `connect-src` must name the API that `VITE_API_BASE_URL` points to, or every request is blocked.
 - Zod runs `jitless` so the CSP's ban on `eval` produces no violation reports.
-- Cloudflare Access is required in front of `admin.nityagati.com` (decided 2026-12-04). It is defence in depth;
-  the backend still authenticates every request.
+- Cloudflare Access is **deferred, not rejected** (D10, decided 2026-12-04, superseding the earlier "Access
+  required" decision). The initial deployment relies on Platform Staff authentication, backend authorization,
+  login rate limiting and production CORS restricted to `https://admin.nityagati.com`, plus a confirmed strong
+  staff password (go-live requirements G1–G3, **not yet applied**). Backend authorization is mandatory
+  regardless of hostname. When Access is added it is an additional layer only. See
+  [deployment.md §5](deployment.md#5-access-control).
 
 ## Session model
 

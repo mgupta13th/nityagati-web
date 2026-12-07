@@ -9,19 +9,33 @@ Labels: **Verified** = checked in code, configuration, documentation or a local 
 ## 1. Target architecture
 
 ```text
-Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Access → Cloudflare Pages project "nityagati-admin")
+Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Pages project "nityagati-admin"; no Cloudflare Access initially)
    │                                     static files from apps/admin/dist, headers from dist/_headers
    └──HTTPS (Bearer token, CORS)──> api.nityagati.com  (Nginx → FactoryFlow360 backend container)
+                                          Platform Staff authentication + backend authorization on every request
 ```
 
+- The official Console hostname is **`admin.nityagati.com`** (decided 2026-12-04).
 - The Console is a static single-page app. It has no server code and no secrets. Every `VITE_*` value is public.
 - It runs as a **second Cloudflare Pages project** connected to the same GitHub repository as the website,
   with its own root directory. The website project changes in one place only: its build watch paths, in
   step 3a (D5).
-- **Cloudflare Access is required** in front of `admin.nityagati.com` and in front of the project's `pages.dev`
-  hostnames: `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` deployment or preview URL
-  (both decided 2026-12-04). Only Nityagati staff can reach the sign-in page. Access is defence in depth: the
-  backend still authenticates every request.
+- **Initial deployment without Cloudflare Access** (decided 2026-12-04, D10). Activating Zero Trust Free
+  requires a payment card, which may take about 10 days to arrange. Until then the Console relies on
+  application-level security only:
+  - Platform Staff authentication (sign-in with email and password, short-lived staff token);
+  - backend authorization on every request: `require_platform_staff` on every `/platform-admin/*` route except
+    sign-in;
+  - login rate limiting (go-live requirement G2, section 5; **not yet applied**);
+  - restricted production CORS: only `https://admin.nityagati.com` (go-live requirement G3; **not yet
+    applied**).
+- **Backend authorization is mandatory regardless of hostname.** The static files grant nothing. The API at
+  `api.nityagati.com` is reachable directly from the internet with or without Access, because it is not
+  behind Cloudflare. Every request is authorized by the backend.
+- **Cloudflare Access is deferred, not rejected.** When payment-card access is available, revisit Zero Trust
+  Free and add Access as an additional layer in front of the Console (section 5). It adds to the requirements
+  above and never replaces them.
+- `nityagati-admin.pages.dev` and its per-deployment URLs are **not official user-facing addresses** (section 5).
 - The backend must allow the Console origin through CORS. That is a production backend configuration change.
 
 ### Facts this relies on
@@ -29,21 +43,27 @@ Browser ──HTTPS──> admin.nityagati.com  (Cloudflare Access → Cloudflar
 | Fact | Status |
 |---|---|
 | The website deploys from this repository through Cloudflare Pages Git integration; every push to `develop` deploys it | Verified ([AGENTS.md](../../AGENTS.md), status.md) |
-| The website's Pages project is `nityagati-web`: root directory **`apps/website`**, build command **`npm run build`**, output directory **`out`**, build system **V3**, production branch **`develop`**, automatic production deployments **enabled**, build watch paths **`*`** (every push to `develop` builds and deploys the website; the D5 change is approved but **not yet applied**). Preview deployments are public by default; their restriction is **not enabled**. **No** environment variables are shown in the dashboard. Its build log shows Node.js **22.23.4** and npm **10.9.9** | **Verified** 2026-12-04: Cloudflare dashboard screenshots shared by the project owner. Project name also in the GitHub check run on `1f40eaf` |
+| The website's Pages project is `nityagati-web`: root directory **`apps/website`**, build command **`npm run build`**, output directory **`out`**, build system **V3**, production branch **`develop`**, automatic production deployments **enabled**, build watch paths **`*`** at the time of reading (every push to `develop` built and deployed the website; changed by D5 in step 3a, see section 7). Preview deployments are public by default; their restriction is **not enabled**. **No** environment variables are shown in the dashboard. Its build log shows Node.js **22.23.4** and npm **10.9.9** | **Verified** 2026-12-04: Cloudflare dashboard screenshots shared by the project owner. Project name also in the GitHub check run on `1f40eaf` |
 | Whether the website's Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default | **Not yet verified** |
 | `nityagati.com` is a Cloudflare zone | **Verified** 2026-12-04: its nameservers are `dante.ns.cloudflare.com` and `destiny.ns.cloudflare.com` (public DNS) |
 | `admin.nityagati.com` has no DNS record | **Verified** 2026-12-04: NXDOMAIN (public DNS) |
 | `api.nityagati.com` is not proxied by Cloudflare: it resolves to the VPS and is served by nginx, so zone features (including zone HSTS) do not apply to it | **Verified** 2026-12-04 (public DNS, response headers) |
 | Zone-level HSTS is **off** | **Verified** 2026-12-04: Cloudflare dashboard (project owner). `https://nityagati.com/` and `https://www.nityagati.com/` send no `Strict-Transport-Security` header (public request) |
-| Cloudflare Zero Trust: the Free plan is available on the account but **not activated** | **Verified** 2026-12-04: Cloudflare dashboard (project owner). Cloudflare's plan page lists Free at $0 for up to 50 users (read 2026-12-04) |
+| Cloudflare Zero Trust: the Free plan is available on the account but **not activated**. Activation requires payment-card details, which may take about 10 days to arrange | **Verified** 2026-12-04: Cloudflare dashboard (project owner). Cloudflare's plan page lists Free at $0 for up to 50 users (read 2026-12-04). Card requirement: reported by the project owner, 2026-12-04 |
+| Cloudflare Pages has **no setting that disables** a project's `pages.dev` subdomain. Cloudflare's documented method ("Disable access to `*.pages.dev` subdomain") is to redirect `<project>.pages.dev` to the custom domain with a Bulk Redirect and to put Access over the preview URLs. Whether the redirect also covers per-deployment `<hash>.<project>.pages.dev` URLs is not documented | **Verified** 2026-12-04: Cloudflare docs, *Custom domains* and *Redirecting `*.pages.dev` to a custom domain* |
+| Bulk Redirects are available on all Cloudflare plans. Free quotas: 15 Bulk Redirect rules, 5 lists, 10,000 URL redirects. The hostname's traffic must be proxied by Cloudflare. No payment-method requirement is stated | **Verified** 2026-12-04: Cloudflare docs, *URL forwarding* and *Create Bulk Redirects in the dashboard* |
+| In production, anonymous requests to `/platform-admin/organizations`, `/platform-admin/staff`, `/platform-admin/audit-events` and `/platform-admin/auth/me` return **401** | **Verified** 2026-12-04: anonymous GET requests, status codes only (security audit) |
+| In production, `/docs`, `/redoc` and `/openapi.json` are public (200). The schema lists every `/platform-admin` path, including the API-key routes | **Verified** 2026-12-04: anonymous GET requests (security audit, finding 29 in status.md) |
+| The backend has **no login rate limiting** and no account lockout. No nginx rate limiting is documented in the repository | **Verified** 2026-12-04: code review of FactoryFlow360 `backend/app` and `requirements.txt` (status finding 12) |
+| `scripts/create_platform_staff.py`, which created the production staff account, accepts any non-empty password. The strength of the production staff password is not known | **Verified** 2026-12-04: code review (status finding 28). Password strength: **unknown**, only the project owner can confirm it (G1) |
 | A project's `pages.dev` hostname and its per-deployment URLs (`<hash>.<project>.pages.dev`, production deployments included) are public unless protected | **Verified** 2026-12-04 on the website project: `nityagati-web.pages.dev` and `15f18162.nityagati-web.pages.dev` (the production deployment of `1f40eaf`) both return 200 without authentication |
 | One repository can feed up to 5 Pages projects with different root directories; every push builds every connected project unless build watch paths say otherwise | Verified (Cloudflare Pages docs, *Monorepos*, *Build watch paths*, read 2026-12-04) |
 | Without a top-level `404.html`, Pages serves `index.html` for unknown paths (SPA fallback). `dist/` has no `404.html` | Verified (docs, *Serving Pages*; local `wrangler pages dev`, 2026-12-04) |
 | `_headers` in the output directory applies to static responses, max 100 rules | Verified (docs, *Headers*; local run) |
 | Preview deployments are public by default and carry `X-Robots-Tag: noindex` | Verified (docs, *Preview deployments*) |
 | Custom domains must be added in the Pages project first; a hand-made CNAME first gives a 522 | Verified (docs, *Custom domains*) |
-| A custom domain **cannot be added while a Cloudflare Access policy is already enabled on that domain**; the Access application is created after the domain | Verified (docs, Pages *Known issues*, read 2026-12-04) |
-| Access must let `/.well-known/acme-challenge/*` through, or the custom domain's certificate cannot be validated or renewed | Verified (same page) |
+| A custom domain **cannot be added while a Cloudflare Access policy is already enabled on that domain**; the Access application is created after the domain (relevant when Access is added later) | Verified (docs, Pages *Known issues*, read 2026-12-04) |
+| Access must let `/.well-known/acme-challenge/*` through, or the custom domain's certificate cannot be validated or renewed (relevant when Access is added later) | Verified (same page) |
 | `_headers` applies to Pages static responses only. Responses Cloudflare generates at the edge (Access login and redirects, challenge pages) are not covered | Verified for static responses (docs, *Headers*); other responses are not mentioned there |
 | Zone-wide HSTS is applied per hostname. What happens when the application already sends its own HSTS header is not documented | Verified / **unknown** (docs, *HTTP Strict Transport Security*). Not relevant while zone HSTS stays off (D6). Checked in steps 6, 8 and smoke test item 2 |
 | `NODE_VERSION` pins the Node.js version. The website's V3 build uses Node.js 22.23.4 and npm 10.9.9, the same versions as the local Linux verification build (section 6) | Pinning: verified (docs, *Build image*). Website versions: verified (build log, 2026-12-04). Whether 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default: **not yet verified** |
@@ -59,8 +79,14 @@ All of these must be true before step 4 of the procedure (the push).
 2. Local verification passed on the commit to deploy: `npm ci`, `npm run typecheck`, `npm test`,
    `npm run build`, the headless browser suite, and the local header check (section 6).
 3. A clean Linux build matches the Windows build (done 2026-12-04, section 6).
-4. Approvals for every production step (Cloudflare, DNS, Access, VPS, push).
+4. Approvals for every production step (Cloudflare, DNS, VPS, push).
 5. The website's build watch paths approved in D5 are applied and verified (step 3a).
+
+Before go-live, which is the CORS change in step 9 (the first moment the Console can sign in from a browser):
+
+6. Go-live security requirements **G1** (strong staff password) and **G2** (login rate limiting) are applied and
+   verified (step 8). **G3** (restricted CORS) is applied in step 9 (section 5).
+7. D9 stays in force: no real organization provisioning through the Console.
 
 ## 3. Pages project configuration
 
@@ -157,12 +183,70 @@ Then open `http://127.0.0.1:8788/login` in a browser with DevTools open, block `
 (DevTools → Network request blocking), and check the console for "Refused to …" CSP messages. Never sign in
 from a local build against production.
 
-## 5. Cloudflare Access (required)
+## 5. Access control
 
-Zero Trust is not yet activated on the account (verified 2026-12-04). Activating the Free plan is the first part
-of step 8.
+### Security model for the initial deployment (D10)
 
-### Custom domain `admin.nityagati.com`
+Without Cloudflare Access, application-level security is the only control in front of the Console. The
+requirements below come from the security audit of 2026-12-04 (status.md, *Security audit*). G1–G3 must be met
+before go-live, which is the CORS change in step 9. **None of them has been applied yet.**
+
+| # | Requirement | How | Verify | State |
+|---|---|---|---|---|
+| G1 | Strong Platform Staff password | The project owner confirms that the production staff account's password is at least 16 random characters and used nowhere else. If that cannot be confirmed, replace the account: create a new one with FactoryFlow360 `scripts/create_platform_staff.py` using a generated password of at least 20 characters; after step 9, sign in with it and deactivate the old account. These are production writes and need separate approval | The confirmation is recorded in status.md, never the password. If replaced: the old account shows Inactive and the new one signs in | **Not done** |
+| G2 | Login rate limiting on `POST /platform-admin/auth/login`, recommended also on the customer `POST /auth/login` | nginx `limit_req` on the VPS, or rate limiting in the backend. A VPS or backend change that needs separate approval; the limits are chosen when it is implemented | Requests above the limit are rejected (HTTP 429) and a normal sign-in still works. Test with an email address that has no account, so no real account is targeted | **Not applied** |
+| G3 | Restricted production CORS | Step 9 adds exactly `https://admin.nityagati.com` to `CORS_ALLOWED_ORIGINS`: no `pages.dev` origin, no wildcard. Read `CORS_ALLOW_ORIGIN_REGEX` in production; if the localhost default is active there, set it to empty | The preflight checks after step 9, including a refused `https://nityagati-admin.pages.dev` | **Not applied** |
+
+D9 also stays in force: no real organization provisioning through the Console until the owner-password finding
+(finding 14) is fixed.
+
+What the backend already enforces (verified 2026-12-04 by code review, 137 passing backend tests and anonymous
+production requests):
+
+- Every `/platform-admin/*` route except `POST /platform-admin/auth/login` requires a valid Platform Staff token
+  (`require_platform_staff`, attached to each router); production answers 401 without one.
+- The token is signed with its own secret, expires (60 minutes by default), must carry `scope=platform_staff`,
+  and the account is re-read on every request: a deactivated account loses its sessions on the next request.
+- Customer tokens are rejected on every Platform Staff route, and staff tokens on customer routes.
+- The acting staff member is taken from the token, never from the request body.
+
+Audit recommendations that remain after go-live (not go-live blockers, tracked as findings in status.md):
+turn off `/docs`, `/redoc` and `/openapi.json` in production; record failed logins durably and alert on them;
+make login take the same time for unknown emails and match staff emails without regard to case; enforce a
+password rule in `create_platform_staff.py`; bound `PLATFORM_STAFF_TOKEN_EXPIRE_MINUTES`; add a staff password
+change and server-side token revocation; add staff MFA.
+
+Risks that remain without a perimeter layer: a single factor (a phished or reused password gives full access);
+the sign-in page and API are public and discoverable; a stolen token works until it expires; repeated sign-in
+attempts cost the server a bcrypt check each (G2 limits this per address, not against many addresses); no
+restriction by network or device; no staff roles.
+
+### `pages.dev` hostnames
+
+`nityagati-admin.pages.dev` and every `<hash>.nityagati-admin.pages.dev` deployment URL are **not official
+user-facing addresses** (decided 2026-12-04). Staff use only `https://admin.nityagati.com`.
+
+- Cloudflare Pages has **no setting to disable** the `pages.dev` subdomain (section 1). Do not describe it as
+  disabled.
+- Cloudflare's documented method is a Bulk Redirect (step 7a, **not yet applied**): source
+  `nityagati-admin.pages.dev`, target `https://admin.nityagati.com`, status 301, with *Preserve query string*,
+  *Subpath matching*, *Preserve path suffix* and *Include subdomains*. Whether it also redirects the
+  per-deployment `<hash>` URLs is not documented: check it in step 7a.
+- Preview deployments are off (D3), so the only per-deployment URLs are those of production deployments.
+- Any `pages.dev` URL that still serves the Console serves only the same public static files. They cannot sign
+  in, because production CORS allows only `https://admin.nityagati.com` (G3). Backend authorization applies to
+  every request either way.
+- Protecting these URLs with Access is deferred together with Access.
+
+### Cloudflare Access (deferred)
+
+Deferred 2026-12-04 (D10), **not rejected**: Zero Trust Free activation needs payment-card details. When they
+are available, revisit Zero Trust Free and add Access as an additional layer. It must not replace G1–G3,
+backend authorization or D9. The custom domain will already exist by then, which is the order Cloudflare
+requires (an Access policy cannot already be enabled on a domain when it is added). The plan below is kept
+for that step; none of it is part of the initial deployment.
+
+#### Custom domain `admin.nityagati.com`
 
 | Setting | Value |
 |---|---|
@@ -176,7 +260,7 @@ of step 8.
 | `CF_Authorization` cookie: SameSite | **Lax** |
 | Binding cookie | Optional. If enabled, keep Zaraz off (the combination can cause a redirect loop) |
 
-Verify during setup, before the custom domain is opened to staff:
+Verify during setup:
 
 - after signing in through Access, the browser holds a `CF_Authorization` cookie for `admin.nityagati.com`
   marked **HttpOnly** and **SameSite=Lax** (DevTools → Application → Cookies), and `document.cookie` in the
@@ -186,9 +270,9 @@ Verify during setup, before the custom domain is opened to staff:
   `https://admin.nityagati.com/.well-known/other` show the Access login;
 - the certificate for `admin.nityagati.com` is active in the Pages project.
 
-### `pages.dev` hostnames
+#### Access for the `pages.dev` hostnames
 
-Required (decided 2026-12-04): `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` URL.
+When Access is added, it also covers `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` URL.
 Every deployment, production included, has its own public `<hash>.nityagati-admin.pages.dev` URL (section 1).
 
 A self-hosted Access application cannot be created for `pages.dev` directly: self-hosted application domains
@@ -235,14 +319,12 @@ the CSP for them, and never add `'unsafe-eval'`.**
 
 Notes:
 
-- Access protects the Console's static files. API calls go to `api.nityagati.com`, which is not behind Access.
-  The Console sends no cookies (CORS `allow_credentials=False`), so Access does not interfere with the API.
-- The project's `pages.dev` hostnames are **not** covered by the Access application on the custom domain.
-  They serve the same files, and the backend will not allow their origin, so the Console cannot sign in from
-  there. They are protected separately, as described in [`pages.dev` hostnames](#pagesdev-hostnames)
-  (required, decided 2026-12-04).
-- Access is not a substitute for backend authentication, rate limiting (status finding 12) or the owner
-  password policy (finding 14).
+- Access, once added, protects only the Console's static files. API calls go to `api.nityagati.com`, which is
+  not behind Cloudflare, with or without Access. The Console sends no cookies (CORS `allow_credentials=False`),
+  so Access would not interfere with the API.
+- The project's `pages.dev` hostnames are separate from the custom domain. See
+  [`pages.dev` hostnames](#pagesdev-hostnames).
+- Access is not a substitute for backend authorization, G1–G3 or the owner-password fix (finding 14).
 
 ## 6. Pre-deployment verification (local)
 
@@ -263,15 +345,16 @@ Each step needs approval. Stop at the first unexpected result.
 | 1 | Commit the reviewed changes on `develop` | No | `git status` clean |
 | 2 | Read, without changing, the website Pages project settings (root directory, build command, output, watch paths, Node version, production branch) and record them in status.md | Read only | Settings recorded. **Done** 2026-12-04 from dashboard screenshots (section 1). Not yet verified: whether the website's Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default |
 | 3 | Read the current `CORS_ALLOWED_ORIGINS` value on the VPS (`docker-compose.prod.env`) without printing other values | Read only | Value recorded |
-| 3a | Website Pages project → Settings → Build → Build watch paths: set the include paths approved in D5 (`apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`), exclude paths empty. Change nothing else on the website project. **Must be done and verified before step 4** | Yes (website project setting) | The setting reads back exactly those five include paths and no exclude paths. Screenshots before and after show no other setting changed |
-| 4 | Push `develop`. **Only after step 3a is verified.** Cloudflare ignores watch paths for a push with 20 or more commits or 3000 or more changed files (docs, *Build watch paths*, read 2026-12-04); keep the push below both | Yes | The push changes nothing under `apps/website/` or the root build files, so: no new website deployment and no Cloudflare Pages check on the pushed commit; `https://nityagati.com` and its pages unchanged. If a website build starts anyway, let it finish, check the site, and stop before step 5 |
-| 5 | Create the `nityagati-admin` Pages project with section 3's settings | Yes | First build succeeds; Linux build log shows `npm ci` and `vite build`. From here until step 8, `nityagati-admin.pages.dev` and its deployment URLs are public |
+| 3a | Website Pages project → Settings → Build → Build watch paths: set the include paths approved in D5 (`apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`), exclude paths empty. Change nothing else on the website project. **Must be done and verified before step 4** | Yes (website project setting) | The setting reads back exactly those five include paths and no exclude paths. Screenshots before and after show no other setting changed. **Done** 2026-12-04: confirmed by the project owner before the push |
+| 4 | Push `develop`. **Only after step 3a is verified.** Cloudflare ignores watch paths for a push with 20 or more commits or 3000 or more changed files (docs, *Build watch paths*, read 2026-12-04); keep the push below both | Yes | The push changes nothing under `apps/website/` or the root build files, so: no new website deployment and no Cloudflare Pages check on the pushed commit; `https://nityagati.com` and its pages unchanged. If a website build starts anyway, let it finish, check the site, and stop before step 5. **Done** 2026-12-04: pushed `1f40eaf..dfbff9c` (7 commits). No check run or commit status on `dfbff9c` during 6½ minutes of polling; `https://nityagati.com` returned 200. The website's Deployments list has not been checked yet |
+| 5 | Create the `nityagati-admin` Pages project with section 3's settings | Yes | First build succeeds; Linux build log shows `npm ci` and `vite build`. From here on, `nityagati-admin.pages.dev` and its deployment URLs are public (section 5) |
 | 6 | Check `https://nityagati-admin.pages.dev` | Yes | Headers present (section 4), deep link loads, sign-in page renders. Sign-in is expected to fail (CORS) |
-| 7 | Add the custom domain `admin.nityagati.com` in the Pages project; let Pages create the DNS record. Check the zone features (section 5) for this hostname | Yes | Certificate active. Until step 8 the sign-in page is publicly reachable, but nobody can sign in: production CORS does not allow this origin until step 9 |
-| 8 | **Immediately**: activate the Zero Trust Free plan; create the Cloudflare Access application for `admin.nityagati.com` (section 5), including the `/.well-known/acme-challenge/*` bypass and the cookie settings; **then** protect the `pages.dev` hostnames (section 5). Cloudflare does not allow adding a custom domain that already has an Access policy, so Access comes after step 7 | Yes | The checks in section 5 pass for the custom domain and both `pages.dev` URL forms; Access login appears before the Console; exactly one HSTS header |
-| 9 | Backend CORS: append `https://admin.nityagati.com` to `CORS_ALLOWED_ORIGINS` (keep existing entries, no trailing slash), then recreate the backend container from the **existing image** with the FactoryFlow360 documented command (`sudo docker compose --env-file docker-compose.prod.env up -d`, which recreates only containers whose configuration changed). A restart alone does not reload environment variables | Yes | Preflight checks below; Android apps still work |
+| 7 | Add the custom domain `admin.nityagati.com` in the Pages project; let Pages create the DNS record. Check the zone features (section 5) for this hostname | Yes | Certificate active. From here on the sign-in page is publicly reachable (no Access, D10), but nobody can sign in until step 9: production CORS does not allow this origin yet |
+| 7a | Redirect `nityagati-admin.pages.dev` to `https://admin.nityagati.com` with a Bulk Redirect (section 5, `pages.dev` hostnames). This is Cloudflare's documented method; Pages has no setting that disables `pages.dev` | Yes (Cloudflare account setting) | `https://nityagati-admin.pages.dev/` and a deep link redirect (301) to the same path on `https://admin.nityagati.com`. Record whether a `<hash>.nityagati-admin.pages.dev` deployment URL is redirected too; do not describe `pages.dev` as disabled |
+| 8 | **Go-live security requirements G1 and G2** (section 5): the project owner confirms the staff password (G1; if it cannot be confirmed, create the replacement account now and deactivate the old one after step 9); apply login rate limiting (G2). Each change needs its own approval | Yes (VPS or backend for G2) | G1 confirmation recorded (never the password). G2: requests above the limit are rejected (HTTP 429), a normal sign-in still works. **Do not continue to step 9 until both are verified** |
+| 9 | Backend CORS (**G3**): append exactly `https://admin.nityagati.com` to `CORS_ALLOWED_ORIGINS` (keep existing entries, no trailing slash, no `pages.dev` origin, no wildcard) and check `CORS_ALLOW_ORIGIN_REGEX` (section 5). Then recreate the backend container from the **existing image** with the FactoryFlow360 documented command (`sudo docker compose --env-file docker-compose.prod.env up -d`, which recreates only containers whose configuration changed). A restart alone does not reload environment variables. **This is go-live:** the Console can sign in from a browser from here on | Yes | Preflight checks below; Android apps still work. If G1 needed a replacement account, sign in with it and deactivate the old account now |
 | 10 | Production smoke test (section 8) | Yes | All checks pass |
-| 11 | Record evidence in status.md; tag the web release | No | — |
+| 11 | Record evidence in status.md (G1–G3, step 7a result); tag the web release | No | — |
 
 CORS preflight checks after step 9:
 
@@ -286,6 +369,11 @@ curl -si -X OPTIONS https://api.nityagati.com/platform-admin/auth/login \
 curl -si -X OPTIONS https://api.nityagati.com/platform-admin/auth/login \
   -H "Origin: https://example.com" \
   -H "Access-Control-Request-Method: POST"
+
+# Refused (G3): the pages.dev address is not an allowed origin
+curl -si -X OPTIONS https://api.nityagati.com/platform-admin/auth/login \
+  -H "Origin: https://nityagati-admin.pages.dev" \
+  -H "Access-Control-Request-Method: POST"
 ```
 
 ## 8. Production smoke test
@@ -294,8 +382,8 @@ Use one existing, active Platform Staff account. Never paste passwords into tick
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Open `https://admin.nityagati.com`, then `https://nityagati-admin.pages.dev` and one deployment URL | Cloudflare Access login first on all three, then the Console sign-in page over a valid certificate |
-| 2 | Response headers on `/` and `/assets/*` | As in section 4, with **exactly one** `Strict-Transport-Security` header. The `CF_Authorization` cookie is HttpOnly and SameSite=Lax |
+| 1 | Open `https://admin.nityagati.com`, then `https://nityagati-admin.pages.dev` and one deployment URL | `admin.nityagati.com` shows the Console sign-in page over a valid certificate (no Access, D10). `nityagati-admin.pages.dev` redirects to `admin.nityagati.com` (step 7a); a deployment URL either redirects too or shows the sign-in page, where signing in fails (CORS, G3) |
+| 2 | Response headers on `/` and `/assets/*` | As in section 4, with **exactly one** `Strict-Transport-Security` header |
 | 3 | DevTools console on load and during the whole test | No CSP violations, no errors. A blocked `static.cloudflareinsights.com`, `ajax.cloudflare.com` or inline `/cdn-cgi/challenge-platform/` script means a zone feature is on (section 5): switch the feature off, do not loosen the CSP |
 | 4 | Open a deep link directly (`/organizations?page=1`) after signing in | Page loads (SPA fallback) |
 | 5 | Wrong password | Inline "Invalid email or password", no session-expiry message |
@@ -315,18 +403,20 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
 | Problem | Action |
 |---|---|
 | Bad Console build | Pages → Deployments → roll back to the previous deployment (or retry after a fix) |
-| Console must be taken offline | Remove the custom domain from the Pages project (and its DNS record if Pages does not), or deny all in the Access policy |
+| Console must be taken offline | Remove the custom domain from the Pages project (and its DNS record if Pages does not), and remove `https://admin.nityagati.com` from `CORS_ALLOWED_ORIGINS`. Backend authorization keeps protecting the API either way. (Once Access exists, denying all in its policy also works) |
 | CORS change causes problems | Restore the previous `CORS_ALLOWED_ORIGINS` value and recreate the backend container the same way. Native apps send no `Origin` header and are unaffected either way |
 | Website affected by the push | Roll back the website project's deployment in Pages; investigate before the next push |
 | Wrong times shown | Set or unset `VITE_SERVER_TIMESTAMPS` in the Pages project and redeploy (no code change) |
 
 ## 10. Risks
 
-- **Until D5 is applied, a push to `develop` is a website production deploy** (watch paths `*`). Apply and
-  verify D5 in step 3a, then push as its own step and check the website.
+- **Website deploys on push.** Without the D5 watch paths, every push to `develop` is a website production
+  deploy. D5 was applied in step 3a (confirmed by the project owner). The first push after D5 (`dfbff9c`)
+  produced no observed GitHub check run or commit status during 6½ minutes of polling. The Cloudflare
+  Deployments list has not been checked. Keep pushing as its own step and check the website.
 - **Website project settings** are recorded in section 1. The source of its Node.js version is not yet
   verified. Creating the second project must not edit the website project. The only website change is the
-  build watch paths (D5, decided 2026-12-04, not yet applied; step 3a).
+  build watch paths (D5, step 3a).
 - **Watch-path base directory.** Cloudflare's documentation does not state whether watch paths are relative to
   the repository root or to the project's root directory; its examples are repository-relative, which D5
   assumes. If that assumption were wrong, `apps/website/*` would never match and website changes would stop
@@ -336,26 +426,34 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
   environment file. Use the existing image; do not rebuild.
 - **Owner passwords created through the Console are 6 digits** with no forced change (finding 14). Real
   organization provisioning is prohibited until this is fixed (D9, decided 2026-12-04).
-- **No staff login rate limiting** (finding 12). Cloudflare Access reduces exposure of the sign-in page, not
-  of the API.
+- **No staff login rate limiting yet** (finding 12). The staff sign-in endpoint is reachable from the internet
+  today, with or without Access, because `api.nityagati.com` is not behind Cloudflare. G2 must be applied
+  before go-live (step 8).
+- **Unknown staff password strength** (finding 28). G1 must be confirmed before go-live (step 8).
+- **No Cloudflare Access** (D10). The sign-in page and every `pages.dev` URL are public. Security rests on G1–G3
+  and backend authorization until Access is added (section 5, residual risks).
 - **Production timezone:** a production PostgreSQL session reports `TimeZone` = `Etc/UTC` (verified
   2026-12-04), which supports the application's UTC assumption. Per-role or per-database settings are not
   recorded. The Console's timestamp display remains to be verified in smoke test item 8.
-- **Short windows without Access**, forced by Cloudflare's ordering: `nityagati-admin.pages.dev` and its
-  deployment URLs from step 5 until step 8, and `admin.nityagati.com` between steps 7 and 8. They serve only
-  the static sign-in page, which cannot sign in until the CORS change in step 9, and carry `noindex`. Keep the
-  windows short.
+- **Public `pages.dev` URLs.** From step 5, `nityagati-admin.pages.dev` and its deployment URLs serve the same
+  static files as the custom domain. Pages cannot disable them; step 7a redirects the main one, and whether
+  the redirect covers deployment URLs is not documented. They cannot sign in, because CORS allows only
+  `https://admin.nityagati.com` (G3), and they carry `noindex`.
 
 ## Decisions
 
 | # | Decision | State |
 |---|---|---|
-| — | Cloudflare Access required for `admin.nityagati.com` | **Decided** 2026-12-04 |
-| — | Cloudflare Access also required for `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` deployment or preview URL | **Decided** 2026-12-04 |
+| — | Cloudflare Access required for `admin.nityagati.com` | **Decided** 2026-12-04; **superseded** 2026-12-04 by D10 (Access deferred) |
+| — | Cloudflare Access also required for `nityagati-admin.pages.dev` and every `*.nityagati-admin.pages.dev` deployment or preview URL | **Decided** 2026-12-04; **superseded** 2026-12-04 by D10 (Access deferred) |
+| — | Official Console hostname: `admin.nityagati.com` | **Decided** 2026-12-04 |
+| D10 | Initial deployment without Cloudflare Access | **Decided** 2026-12-04. Zero Trust Free activation needs payment-card details (about 10 days). The initial deployment relies on Platform Staff authentication, backend authorization, login rate limiting (G2) and restricted production CORS (G3), plus a strong staff password (G1). Backend authorization is mandatory regardless of hostname. Access is **deferred, not rejected**: when payment-card access is available, revisit Zero Trust Free and add Access as an additional layer (section 5) |
+| — | Go-live security requirements G1–G3 (security audit, 2026-12-04) | **Decided** 2026-12-04: required before go-live (steps 8 and 9). **Not yet applied** |
+| — | `nityagati-admin.pages.dev` and its deployment URLs are not official addresses | **Decided** 2026-12-04. Pages has no setting to disable them; Cloudflare's documented method, a Bulk Redirect to `admin.nityagati.com`, is step 7a. **Not yet applied**; coverage of deployment URLs to be checked |
 | — | Production timezone verified during the production smoke test | **Decided** 2026-12-04 (method: D8) |
 | — | Website npm audit handled as a separate task | **Decided** 2026-12-04 |
 | D3 | Production branch and preview deployments for `nityagati-admin` | **Decided** 2026-12-04: production branch `develop`, automatic production deployments enabled, preview deployments None. Root directory `apps/admin`, build command `npm ci && npm run build`, output `dist`, Node.js 22 (section 3) |
-| D5 | Website build watch paths | **Decided** 2026-12-04: include `apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`; no exclude paths. **Not yet applied:** the Cloudflare setting is still `*`. Apply and verify it in step 3a, before the push (step 4) |
+| D5 | Website build watch paths | **Decided** 2026-12-04: include `apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`; no exclude paths. **Applied** 2026-12-04 in step 3a, before the push (confirmed by the project owner) |
 | D6 | Zone-level HSTS | **Decided** 2026-12-04: keep it off. The Console sends host-only HSTS from `_headers` |
 | D8 | What the production smoke test may write | **Decided** 2026-12-04: nothing through the Console. The timezone is verified against the existing 3 December 2026 audit event (section 8, item 8) |
-| D9 | Real organization provisioning before the owner-password fix | **Decided** 2026-12-04: prohibited until owner-password security (finding 14) is fixed |
+| D9 | Real organization provisioning before the owner-password fix | **Decided** 2026-12-04: prohibited until owner-password security (finding 14) is fixed. Remains in force under D10 |
