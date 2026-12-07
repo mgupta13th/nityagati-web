@@ -32,7 +32,7 @@ it to production needs separate approval. See
 
 | Item | Observed | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `4e9c3e5`, locally and on `origin/develop`, **pushed** 2026-12-08 (`2e9d952..4e9c3e5`, 1 commit: the G2 preparation documentation): 0 ahead, 0 behind `origin/develop` (observed 2026-12-08). Earlier pushes: 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
+| `nityagati-web` branch | `develop` at `11d5892`, locally and on `origin/develop`, **pushed** 2026-12-08 (`4e9c3e5..11d5892`, 1 commit: the finalized G2 deployment readiness records): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-08). Earlier pushes: 2026-12-08 (`2e9d952..4e9c3e5`, the G2 preparation documentation), 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` was `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | `cf105bf` (parent `4b6d9c8`), pushed 2026-12-04 | `git log` |
 | Deployment-readiness changes | `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), pushed 2026-12-04 | `git log` |
@@ -42,7 +42,7 @@ it to production needs separate approval. See
 | Website build watch paths decision (D5) | `dfbff9c` (documentation only), pushed 2026-12-04 | `git log` |
 | `nityagati-web` tags | none | `git tag` |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
-| `FactoryFlow360` | `develop` at `4ab67e0` locally (the finalized G2 nginx deployment procedure), 1 commit ahead of `origin/develop` and 0 behind, not pushed (observed 2026-12-08). `origin/develop` is at `9b115dd`, pushed 2026-12-08 (`ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
+| `FactoryFlow360` | `develop` at `4ab67e0`, locally and on `origin/develop`, **pushed** 2026-12-08 (`9b115dd..4ab67e0`, 1 commit: the finalized G2 nginx deployment procedure): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-08). Earlier push: 2026-12-08 (`ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
 | Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
 | `apps/erp/` | does not exist | file listing |
 
