@@ -28,9 +28,9 @@ production CORS restricted to `https://admin.nityagati.com`. **None is applied y
 
 ## Repository state
 
-| Item | Observed (2026-12-04) | Evidence |
+| Item | Observed | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `dfbff9c`, **pushed** 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits): 0 ahead, 0 behind `origin/develop`. The working tree was clean before the D10 documentation edits | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
+| `nityagati-web` branch | `develop` at `1aaa38f`, **pushed** 2026-12-07 (`dfbff9c..1aaa38f`, 1 commit: the D10 documentation): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-07). Earlier push: 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` was `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | `cf105bf` (parent `4b6d9c8`), pushed 2026-12-04 | `git log` |
 | Deployment-readiness changes | `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), pushed 2026-12-04 | `git log` |
