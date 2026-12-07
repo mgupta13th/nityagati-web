@@ -16,13 +16,14 @@ Deployment readiness (2026-12-04, `7713cbb`, pushed 2026-12-04): the three Conso
 fixed in the lockfile (0 vulnerabilities), security headers are defined in `apps/admin/public/_headers` and
 tested under a local Cloudflare Pages runtime, a clean Linux build matches the Windows build byte for byte, and
 the procedure is written in [deployment.md](../management-console/deployment.md). The Console is **not
-deployed**. The Pages project, DNS for `admin.nityagati.com`, the go-live security requirements G1–G3 and
-production CORS are still missing. Cloudflare Access is **deferred** (D10): the initial deployment relies on
+deployed**. The Pages project, DNS for `admin.nityagati.com`, the go-live security requirements G2 and G3, and
+production CORS are still missing. G1 is satisfied by owner confirmation (2026-12-07). Cloudflare Access is **deferred** (D10): the initial deployment relies on
 application-level security.
 
 Security audit (2026-12-04, read-only): no bypass of backend authorization was found. Without Cloudflare Access,
 three requirements must be met before go-live: G1 a confirmed strong staff password, G2 login rate limiting, G3
-production CORS restricted to `https://admin.nityagati.com`. **None is applied yet.** See
+production CORS restricted to `https://admin.nityagati.com`. G1 is satisfied by owner confirmation (2026-12-07);
+**G2 and G3 are not applied yet.** See
 [Security audit](#security-audit-2026-12-04) and
 [deployment.md §5](../management-console/deployment.md#5-access-control).
 
@@ -53,7 +54,7 @@ production CORS restricted to `https://admin.nityagati.com`. **None is applied y
 | Production Platform Staff accounts | **Verified**: one active account. No test account identified | Read-only query on production, 2026-12-04 (project owner); no personal data recorded |
 | Production database timezone (affects displayed times) | A production PostgreSQL session reports `TimeZone` = `Etc/UTC` (**verified**), which supports the application's UTC assumption. Per-role or per-database settings: not recorded. The Console's timestamp display **remains to be verified** without writes in the smoke test, against the existing 3 December 2026 audit event (D8) | Read-only query on production, 2026-12-04 (project owner); [deployment.md](../management-console/deployment.md#8-production-smoke-test) item 8 |
 | Console hosted at `admin.nityagati.com` (official hostname) | **Blocked**: not deployed, no Pages project. Initial deployment without Cloudflare Access (D10, decided 2026-12-04): Platform Staff authentication, backend authorization, login rate limiting (G2) and restricted CORS (G3), plus a confirmed strong staff password (G1) | 2026-12-04 |
-| Go-live security requirements G1–G3 | **Not applied.** G1 strong staff password (owner confirmation), G2 login rate limiting, G3 production CORS only `https://admin.nityagati.com` | [deployment.md §5](../management-console/deployment.md#5-access-control) |
+| Go-live security requirements G1–G3 | G1 strong staff password: **Satisfied by owner confirmation (2026-12-07):** The existing Platform Staff password is randomly generated, exceeds 20 characters, and is unique to this account. Password strength and uniqueness are not technically verifiable by the system. Password storage uses bcrypt. No default or hardcoded Platform Staff credentials were found (read-only code review, 2026-12-07). G2 login rate limiting and G3 production CORS only `https://admin.nityagati.com`: **not applied** | [deployment.md §5](../management-console/deployment.md#5-access-control); owner confirmation, 2026-12-07; read-only code review of FactoryFlow360 `d35d068`, 2026-12-07 |
 | `nityagati-admin.pages.dev` | Not an official address (decided 2026-12-04). Pages has no setting to disable it; the documented Bulk Redirect to `admin.nityagati.com` (step 7a) is **not applied** (no Pages project yet) | Cloudflare docs, read 2026-12-04 |
 | DNS for `admin.nityagati.com` | **None** (NXDOMAIN) | Public DNS, 2026-12-04 |
 | Cloudflare Zero Trust | Free plan available on the account, **not activated**. Activation needs payment-card details, which may take about 10 days. Access is **deferred, not rejected** (D10): revisit Zero Trust Free then and add Access as an additional layer | Cloudflare dashboard, 2026-12-04 (project owner) |
@@ -224,7 +225,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 25 | The first organizations-list test (`organizations.test.tsx`, "shows name, mobile, email, status and created date") sometimes exceeded Testing Library's 1 s wait: once on a fresh Linux install (1448 ms), and 1/3 full runs plus 3/3 verbose runs on Windows in a scratch copy. Cause, measured: the first accessible-name computation in a fresh jsdom costs 350–860 ms, and inside `findByRole` it counts against the 1 s wait | Low (tests only; Pages does not run tests) | **Resolved** (`7713cbb`): that test waits with `findByText`, then checks the link role once with `getByRole`. 5/5 verbose full runs passed in the scratch copy and 3/3 in the repository (1277–1360 ms, which the old wait would have failed). No global timeout change |
 | 26 | Zod 4's `eval` probe produced a CSP violation report on every page load under a strict CSP | Low | **Resolved** (`7713cbb`): `z.config({ jitless: true })` in `src/lib/validation.ts` |
 | 27 | Website `npm audit`: 1 critical (Next.js) and 3 high (`postcss`, `sharp`, `source-map-js`) | To be assessed (static export; most advisories need a running Next.js server) | Open. Separate website task (decided 2026-12-04) |
-| 28 | FactoryFlow360 `scripts/create_platform_staff.py` accepts any non-empty password; the strength of the production staff password is unknown | Potentially critical (single factor, no rate limiting, cross-organization access) | Open. **Required before go-live:** owner confirmation or replacement account (G1). Recommended: a password rule in the script |
+| 28 | FactoryFlow360 `scripts/create_platform_staff.py` still accepts any non-empty password for future accounts. The existing production account's password is randomly generated, exceeds 20 characters and is unique, as confirmed by the owner on 2026-12-07; its strength cannot be independently verified by the system | Potentially critical (single factor, no rate limiting, cross-organization access) | Production password: G1 **satisfied** by owner confirmation (2026-12-07); not technically verifiable. Open: the script still accepts any non-empty password for new accounts. Recommended: a password rule in the script |
 | 29 | `/docs`, `/redoc` and `/openapi.json` are public in production and list every `/platform-admin` path, including the API-key routes | Medium | Open. Recommended soon after go-live |
 | 30 | No server-side sign-out or token revocation: a staff token stays valid until it expires (60 minutes by default). Deactivating the account stops it on the next request | Medium | Open. Recommended: revocation, with a staff password change (finding 17) |
 | 31 | Staff sign-in is faster for an email with no account (no bcrypt check), which can reveal valid staff emails | Low–Medium (verified in code, not measured) | Open. Recommended soon after go-live |
@@ -240,7 +241,7 @@ Windows. The website install tree and export matched the deployed baseline. See
    Decided 2026-12-04: the initial deployment goes **without Cloudflare Access** (D10, superseding the earlier
    "Access required" decisions). It relies on Platform Staff authentication, backend authorization, login rate
    limiting (G2) and restricted production CORS (G3), plus a confirmed strong staff password (G1); G1–G3 are
-   required before go-live and **not yet applied**. Access is deferred, not rejected: revisit Zero Trust Free
+   required before go-live. G1 is satisfied by owner confirmation (2026-12-07); G2 and G3 are **not yet applied**. Access is deferred, not rejected: revisit Zero Trust Free
    when payment-card access is available (about 10 days) and add Access as an additional layer.
    `nityagati-admin.pages.dev` is not an official address. Also decided: production branch `develop` with
    automatic production deployments and no preview deployments (D3); website build watch paths (D5, applied
@@ -255,8 +256,8 @@ Windows. The website install tree and export matched the deployed baseline. See
 
 ### P0 — review and protect
 
-1. Go-live security requirements, each needing its own approval: G1 confirm the production staff password
-   (finding 28), G2 login rate limiting (finding 12), G3 production CORS only `https://admin.nityagati.com`.
+1. Go-live security requirements, each needing its own approval: G1 production staff password (finding 28),
+   **satisfied** by owner confirmation 2026-12-07; G2 login rate limiting (finding 12), G3 production CORS only `https://admin.nityagati.com`.
 2. Backend security workstream: stronger generated owner passwords, a staff self-service password change, and
    the security audit's post-go-live recommendations (findings 6, 14, 17 and 29–34).
 
@@ -265,7 +266,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 3. Follow [deployment.md](../management-console/deployment.md#7-deployment-procedure). Steps 2, 3a and 4 are
    done (2026-12-04); confirm in the Cloudflare dashboard that the push created no website deployment. Then:
    read the current CORS value (read only), create the Pages project, add the custom domain, redirect
-   `nityagati-admin.pages.dev` (step 7a), apply and verify G1 and G2 (step 8), apply G3 with the CORS change
+   `nityagati-admin.pages.dev` (step 7a), apply and verify G2 (step 8; G1 is satisfied), apply G3 with the CORS change
    (step 9, go-live), then the production smoke test, which also checks the timezone display without writes
    (finding 15). Every step needs approval.
 4. Website `npm audit` (finding 27), as its own task.
