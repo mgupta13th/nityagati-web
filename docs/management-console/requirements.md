@@ -92,9 +92,9 @@ Route `/login`. Email + password → `POST /platform-admin/auth/login`.
   (`tests/platform_staff_auth/test_authorization.py`).
 - ⚠️ The token expires after 60 minutes by default (`PLATFORM_STAFF_TOKEN_EXPIRE_MINUTES`). There is no refresh
   and no warning before expiry. The Account page shows the expiry time.
-- ⚠️ Login rate limiting / lockout: none in backend code or production nginx. Per-IP nginx limiting is go-live
-  requirement G2: prepared, **not applied** ([deployment.md §5](deployment.md#5-access-control)). Per-account limiting
-  remains a backend workstream.
+- ⚠️ Login rate limiting / lockout: none in backend code. Per-IP nginx limiting (go-live requirement G2) was
+  **applied** to production on 2026-12-08 ([deployment.md §5](deployment.md#5-access-control)): per client IP
+  only, not per account. Per-account limiting remains a backend workstream; account lockout is out of scope.
 
 ### F2. Organizations list
 

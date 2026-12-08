@@ -40,8 +40,8 @@ Defined, tested locally, **not deployed** (details and evidence in [deployment.m
 - Cloudflare Access is **deferred, not rejected** (D10, decided 2026-12-04, superseding the earlier "Access
   required" decision). The initial deployment relies on Platform Staff authentication, backend authorization,
   login rate limiting and production CORS restricted to `https://admin.nityagati.com`, plus a confirmed strong
-  staff password (go-live requirements G1–G3: G1 satisfied by owner confirmation 2026-12-07; G2 and G3 **not yet
-  applied**). Backend authorization is mandatory
+  staff password (go-live requirements G1–G3: G1 satisfied by owner confirmation 2026-12-07; G2 **applied** to
+  production nginx and verified 2026-12-08; G3 **not yet applied**). Backend authorization is mandatory
   regardless of hostname. When Access is added it is an additional layer only. See
   [deployment.md §5](deployment.md#5-access-control).
 
@@ -70,9 +70,11 @@ Defined, tested locally, **not deployed** (details and evidence in [deployment.m
   (`tests/platform_staff_auth/test_authorization.py`). If the staff secret is not configured, staff routes return 503.
 
 Known limitations: there is no idle timeout separate from expiry, no server-side revocation beyond `is_active`,
-and no MFA. There is **no login rate limiting** today, in the backend or in production nginx (status finding 12).
-Per-IP limiting at nginx is go-live requirement G2: prepared and rehearsed locally (2026-12-08), **not applied**
-([deployment.md §5](deployment.md#5-access-control)).
+and no MFA. The backend has **no login rate limiting** (status finding 12). Per-IP limiting at nginx is go-live
+requirement G2: prepared and rehearsed locally, then **applied** to production and verified on 2026-12-08
+([deployment.md §5](deployment.md#5-access-control)). It limits attempts per client IP only, not per account:
+attempts spread across many addresses are not limited, users who share one address share one allowance, and it
+is not complete brute-force protection. Per-account limiting remains deferred; account lockout is out of scope.
 
 ## Authorization
 

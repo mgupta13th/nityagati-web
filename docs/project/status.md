@@ -16,15 +16,17 @@ Deployment readiness (2026-12-04, `7713cbb`, pushed 2026-12-04): the three Conso
 fixed in the lockfile (0 vulnerabilities), security headers are defined in `apps/admin/public/_headers` and
 tested under a local Cloudflare Pages runtime, a clean Linux build matches the Windows build byte for byte, and
 the procedure is written in [deployment.md](../management-console/deployment.md). The Console is **not
-deployed**. The Pages project, DNS for `admin.nityagati.com`, the go-live security requirements G2 and G3, and
-production CORS are still missing. G1 is satisfied by owner confirmation (2026-12-07). Cloudflare Access is **deferred** (D10): the initial deployment relies on
+deployed**. The Pages project, DNS for `admin.nityagati.com`, the go-live security requirement G3 and
+production CORS are still missing. G1 is satisfied by owner confirmation (2026-12-07). G2 was applied to production
+nginx and verified on 2026-12-08. Cloudflare Access is **deferred** (D10): the initial deployment relies on
 application-level security.
 
 Security audit (2026-12-04, read-only): no bypass of backend authorization was found. Without Cloudflare Access,
 three requirements must be met before go-live: G1 a confirmed strong staff password, G2 login rate limiting, G3
-production CORS restricted to `https://admin.nityagati.com`. G1 is satisfied by owner confirmation (2026-12-07);
-**G2 and G3 are not applied yet.** G2's nginx configuration is prepared and rehearsed locally (2026-12-08); applying
-it to production needs separate approval. See
+production CORS restricted to `https://admin.nityagati.com`. G1 is satisfied by owner confirmation (2026-12-07).
+G2 was rehearsed locally and then **applied** to production nginx and verified by the project owner on 2026-12-08
+([evidence](#g2-production-deployment-2026-12-08)); it limits sign-in attempts per client IP only. **G3 is not
+applied yet.** See
 [Security audit](#security-audit-2026-12-04) and
 [deployment.md §5](../management-console/deployment.md#5-access-control).
 
@@ -55,7 +57,7 @@ it to production needs separate approval. See
 | Production Platform Staff accounts | **Verified**: one active account. No test account identified | Read-only query on production, 2026-12-04 (project owner); no personal data recorded |
 | Production database timezone (affects displayed times) | A production PostgreSQL session reports `TimeZone` = `Etc/UTC` (**verified**), which supports the application's UTC assumption. Per-role or per-database settings: not recorded. The Console's timestamp display **remains to be verified** without writes in the smoke test, against the existing 3 December 2026 audit event (D8) | Read-only query on production, 2026-12-04 (project owner); [deployment.md](../management-console/deployment.md#8-production-smoke-test) item 8 |
 | Console hosted at `admin.nityagati.com` (official hostname) | **Blocked**: not deployed, no Pages project. Initial deployment without Cloudflare Access (D10, decided 2026-12-04): Platform Staff authentication, backend authorization, login rate limiting (G2) and restricted CORS (G3), plus a confirmed strong staff password (G1) | 2026-12-04 |
-| Go-live security requirements G1–G3 | G1 strong staff password: **Satisfied by owner confirmation (2026-12-07):** The existing Platform Staff password is randomly generated, exceeds 20 characters, and is unique to this account. Password strength and uniqueness are not technically verifiable by the system. Password storage uses bcrypt. No default or hardcoded Platform Staff credentials were found (read-only code review, 2026-12-07). G2 login rate limiting: **not applied**; nginx configuration prepared and rehearsed locally 2026-12-08 (FactoryFlow360 `docs/ops/nginx.md` §7). G3 production CORS only `https://admin.nityagati.com`: **not applied** | [deployment.md §5](../management-console/deployment.md#5-access-control); owner confirmation, 2026-12-07; read-only code review of FactoryFlow360 `d35d068`, 2026-12-07; local G2 rehearsal, 2026-12-08 |
+| Go-live security requirements G1–G3 | G1 strong staff password: **Satisfied by owner confirmation (2026-12-07):** The existing Platform Staff password is randomly generated, exceeds 20 characters, and is unique to this account. Password strength and uniqueness are not technically verifiable by the system. Password storage uses bcrypt. No default or hardcoded Platform Staff credentials were found (read-only code review, 2026-12-07). G2 login rate limiting: **applied and production-verified 2026-12-08** (per client IP; staff 6/minute, burst 5; customer 30/minute, burst 30), after a local rehearsal the same day (FactoryFlow360 `docs/ops/nginx.md` §7.8). Normal sign-in after the limit: a FactoryFlow360 production Android app sign-in succeeded and opened the home screen, confirmed by the project owner; server-side status unverified. G3 production CORS only `https://admin.nityagati.com`: **not applied** | [deployment.md §5](../management-console/deployment.md#5-access-control); owner confirmation, 2026-12-07; read-only code review of FactoryFlow360 `d35d068`, 2026-12-07; local G2 rehearsal, 2026-12-08; G2 production verification reported by the project owner, 2026-12-08 |
 | `nityagati-admin.pages.dev` | Not an official address (decided 2026-12-04). Pages has no setting to disable it; the documented Bulk Redirect to `admin.nityagati.com` (step 7a) is **not applied** (no Pages project yet) | Cloudflare docs, read 2026-12-04 |
 | DNS for `admin.nityagati.com` | **None** (NXDOMAIN) | Public DNS, 2026-12-04 |
 | Cloudflare Zero Trust | Free plan available on the account, **not activated**. Activation needs payment-card details, which may take about 10 days. Access is **deferred, not rejected** (D10): revisit Zero Trust Free then and add Access as an additional layer | Cloudflare dashboard, 2026-12-04 (project owner) |
@@ -92,6 +94,27 @@ headless-Chrome run against a real local backend. **Prod** = verified in product
 No person has used the Console interactively. Visual review was limited to screenshots from the headless run.
 
 ## Verification evidence
+
+### G2 production deployment (2026-12-08)
+
+Production results reported by the project owner. They are separate from the local G2 rehearsal of the same day
+(FactoryFlow360 `docs/ops/nginx.md` §7.4 and §7.5), which ran on a development machine and is not a production
+test. Full record: `nginx.md` §7.8.
+
+| Check | Result |
+|---|---|
+| Change | New `/etc/nginx/conf.d/ff-login-rate-limit.conf`; `/etc/nginx/sites-available/api.nityagati.com` updated with exact-match locations for `POST /platform-admin/auth/login` (6r/m, burst 5, `nodelay`) and `POST /auth/login` (30r/m, burst 30, `nodelay`), both keyed by `$binary_remote_addr` and counting `POST` only; a shared JSON 429 handler with `Retry-After: 60`; CORS on the 429 for exactly `https://admin.nityagati.com` |
+| nginx | `nginx -t` passed before the reload; the reload succeeded; `systemctl is-active nginx` returned `active`; a final `nginx -t` passed |
+| Platform Staff sign-in | Requests 1–6: 401. Requests 7–10: 429. Response body correct |
+| Customer sign-in | Requests 1–31: 401. Requests 32–35: 429. Response body correct |
+| 429 headers | `Retry-After: 60`, `Access-Control-Allow-Origin: https://admin.nityagati.com`, `Vary: Origin`, `Content-Type: application/json` |
+| Normal sign-in after the limit (deployment step 8) | FactoryFlow360 production Android app, an existing active account with correct credentials, at least 60 seconds after the probes: sign-in succeeded and the home screen opened. **Confirmed by the project owner.** The account's mobile number and password are not recorded. **Server-side status unverified:** the nginx access-log entry, its HTTP status and whether a rate-limiting event occurred have not been inspected |
+| Not yet recorded | The server-side log evidence for that sign-in; the 429 for other origins and without `Origin`; the preflight and `/health` checks; the probe source address; the backup directory and the new site-file checksum (`nginx.md` §7.8) |
+
+Unchanged by G2: it limits per client IP only, not per account; attempts spread across many addresses are not
+limited; users behind one shared mobile-carrier address or Wi-Fi share one allowance, so legitimate customer
+sign-ins can be throttled; application-level per-account limiting remains deferred; account lockout remains out
+of scope; D9 remains in force. G2 is not complete brute-force protection.
 
 ### Security audit (2026-12-04)
 
@@ -204,15 +227,15 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 3 | `admin.nityagati.com` has no DNS or hosting | Blocker for deploy | Open |
 | 4 | `Organization.is_active` was previously unenforced | — | Resolved in code (`141f053`), with tests |
 | 5 | Android apps sign out only on 401; a deactivated org returns 403 | Medium (UX) | Open. Decision needed |
-| 6 | Durable audit is best-effort. Staff logins and API-key provisioning are log-only | Medium (High without Access: failed sign-ins leave no durable record and raise no alert) | Open. Recommended soon after go-live (security audit). When G2 is applied, nginx logs rate-limited addresses in its error log; that is still not a durable record or an alert |
+| 6 | Durable audit is best-effort. Staff logins and API-key provisioning are log-only | Medium (High without Access: failed sign-ins leave no durable record and raise no alert) | Open. Recommended soon after go-live (security audit). Since G2 was applied (2026-12-08), nginx logs rate-limited addresses in its error log; that is still not a durable record or an alert |
 | 7 | No staff roles. Any active staff member can do everything | Medium | Accepted for v1. Stated in the UI |
 | 8 | Backend test suites collide in one process | Low | Open |
 | 9 | Frontend not aligned with ADR-0002; no tests; no error boundary | — | **Resolved in M1** (`cf105bf`) |
 | 10 | 422 errors rendered as status text | — | **Resolved in M1**: mapped to fields |
 | 11 | Stale "scaffold only" descriptions | Low | Admin fixed in M1. Website `package.json` and `components/` / `content/` READMEs still stale (website out of scope) |
-| 12 | No login rate limiting or lockout for Platform Staff or customers (verified 2026-12-04: none in code, none documented for nginx; production nginx has no `limit_req`, read-only check reported by the project owner 2026-12-07). The staff sign-in endpoint is reachable from the internet with or without Access | High | Open. **Required before go-live** for `POST /platform-admin/auth/login` (G2); recommended for `POST /auth/login`. G2 covers both endpoints per client IP (nginx): prepared and rehearsed locally 2026-12-08, **not applied**. Per-account limiting remains a backend workstream |
+| 12 | No login rate limiting or lockout for Platform Staff or customers (verified 2026-12-04: none in code, none documented for nginx; production nginx has no `limit_req`, read-only check reported by the project owner 2026-12-07). The staff sign-in endpoint is reachable from the internet with or without Access | High | Open. **Required before go-live** for `POST /platform-admin/auth/login` (G2); recommended for `POST /auth/login`. G2 covers both endpoints per client IP (nginx): rehearsed locally, then **applied** to production and verified 2026-12-08. The per-IP part is in place; it does not limit attempts spread across many addresses. Per-account limiting remains a backend workstream; lockout is out of scope |
 | 13 | Root npm workspace changed the website build | — | Fixed in `436dd82`. Leftover root `node_modules` removed 2026-12-04 |
-| 14 | Organizations provisioned from the Console get a **6-digit numeric** owner password, with no forced change and no login rate limiting (G2, when applied, limits attempts per client IP only, not per account) | High | Open. Backend workstream (`generate_temporary_password`). Real organization provisioning is prohibited until this is fixed (D9, decided 2026-12-04) |
+| 14 | Organizations provisioned from the Console get a **6-digit numeric** owner password, with no forced change and no per-account login rate limiting (G2, applied 2026-12-08, limits attempts per client IP only, not per account) | High | Open. Backend workstream (`generate_temporary_password`). Real organization provisioning is prohibited until this is fixed (D9, decided 2026-12-04) |
 | 15 | Backend timestamps carry no UTC offset. Correct display depends on the database timezone (`VITE_SERVER_TIMESTAMPS`) | Medium | **Mitigated, not closed.** A production PostgreSQL session reports `TimeZone` = `Etc/UTC` (verified 2026-12-04), which supports the production build's UTC assumption. Per-role or per-database settings are not recorded. The Console's timestamp display remains to be verified in smoke test item 8. Backend fix (timestamps with offsets) still recommended |
 | 16 | 3 high `npm audit` findings in `react-router`, `vite`, `source-map-js` | Medium (dev server / SSR paths; the Console is a client-only SPA) | **Fixed in the lockfile** (2026-12-04, `7713cbb`): 0 vulnerabilities |
 | 17 | Platform Staff cannot change their own password (no endpoint) | Medium | Open. Backend workstream |
@@ -233,7 +256,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 32 | Staff emails are case-sensitive: two accounts can differ only in case, and sign-in needs the exact case | Low | Open |
 | 33 | `PLATFORM_STAFF_TOKEN_EXPIRE_MINUTES` accepts any integer (zero, negative or very large) | Low (configuration risk) | Open |
 | 34 | Platform Staff sign-in is single-factor | Medium (without Access) | Open. Recommended: staff MFA; Cloudflare Access when Zero Trust Free can be activated (D10) |
-| 35 | The G2 rate-limit response (HTTP 429) is generated by nginx without CORS headers. The browser blocks it, so the Console would show its network-failure message instead of "Too many sign-in attempts" (found in the local G2 rehearsal, 2026-12-08). The Android apps are not affected | Low (usability; no security impact) | **Decided** 2026-12-08 by the project owner in the G2 readiness review: the proposed G2 configuration includes exact-origin CORS on the 429. It adds `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` for that exact origin only (no echoed origin, no wildcard, no `pages.dev`, no credentials header) (FactoryFlow360 `docs/ops/nginx.md` §7.3). Rehearsed locally 2026-12-08: headless Chrome at that origin read the 429 message; other origins and requests without an origin got no CORS header; normal API CORS unchanged (`nginx.md` §7.5). **Not applied**: open until G2 is applied with this configuration and verified, after the required checks and explicit approval |
+| 35 | The G2 rate-limit response (HTTP 429) is generated by nginx without CORS headers. The browser blocks it, so the Console would show its network-failure message instead of "Too many sign-in attempts" (found in the local G2 rehearsal, 2026-12-08). The Android apps are not affected | Low (usability; no security impact) | **Decided** 2026-12-08 by the project owner in the G2 readiness review: the proposed G2 configuration includes exact-origin CORS on the 429. It adds `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` for that exact origin only (no echoed origin, no wildcard, no `pages.dev`, no credentials header) (FactoryFlow360 `docs/ops/nginx.md` §7.3). Rehearsed locally 2026-12-08: headless Chrome at that origin read the 429 message; other origins and requests without an origin got no CORS header; normal API CORS unchanged (`nginx.md` §7.5). **Applied** with G2 on 2026-12-08: in production the 429 carried `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` (response headers, `nginx.md` §7.8). Open only until the Console shows the message in a browser, which is possible only after G3 (smoke test) |
 
 ## Open decisions
 
@@ -243,7 +266,8 @@ Windows. The website install tree and export matched the deployed baseline. See
    Decided 2026-12-04: the initial deployment goes **without Cloudflare Access** (D10, superseding the earlier
    "Access required" decisions). It relies on Platform Staff authentication, backend authorization, login rate
    limiting (G2) and restricted production CORS (G3), plus a confirmed strong staff password (G1); G1–G3 are
-   required before go-live. G1 is satisfied by owner confirmation (2026-12-07); G2 and G3 are **not yet applied**. Access is deferred, not rejected: revisit Zero Trust Free
+   required before go-live. G1 is satisfied by owner confirmation (2026-12-07); G2 was applied and verified on
+   2026-12-08; G3 is **not yet applied**. Access is deferred, not rejected: revisit Zero Trust Free
    when payment-card access is available (about 10 days) and add Access as an additional layer.
    `nityagati-admin.pages.dev` is not an official address. Also decided: production branch `develop` with
    automatic production deployments and no preview deployments (D3); website build watch paths (D5, applied
@@ -259,8 +283,9 @@ Windows. The website install tree and export matched the deployed baseline. See
 ### P0 — review and protect
 
 1. Go-live security requirements, each needing its own approval: G1 production staff password (finding 28),
-   **satisfied** by owner confirmation 2026-12-07; G2 login rate limiting (finding 12; prepared and rehearsed
-   locally 2026-12-08, including CORS on the 429, decided 2026-12-08 (finding 35); not applied), G3 production
+   **satisfied** by owner confirmation 2026-12-07; G2 login rate limiting (finding 12), including CORS on the 429
+   (finding 35): **applied** and production-verified 2026-12-08; the normal Android sign-in after the limit that
+   deployment step 8 requires was confirmed by the project owner (server-side status unverified); G3 production
    CORS only `https://admin.nityagati.com`.
 2. Backend security workstream: stronger generated owner passwords, a staff self-service password change, and
    the security audit's post-go-live recommendations (findings 6, 14, 17 and 29–34).
@@ -270,7 +295,8 @@ Windows. The website install tree and export matched the deployed baseline. See
 3. Follow [deployment.md](../management-console/deployment.md#7-deployment-procedure). Steps 2, 3a and 4 are
    done (2026-12-04); confirm in the Cloudflare dashboard that the push created no website deployment. Then:
    read the current CORS value (read only), create the Pages project, add the custom domain, redirect
-   `nityagati-admin.pages.dev` (step 7a), apply and verify G2 (step 8; G1 is satisfied), apply G3 with the CORS change
+   `nityagati-admin.pages.dev` (step 7a), confirm step 8 is complete (G1 satisfied; G2 applied and verified, the normal Android
+   sign-in after the limit confirmed by the project owner, server-side status unverified), apply G3 with the CORS change
    (step 9, go-live), then the production smoke test, which also checks the timezone display without writes
    (finding 15). Every step needs approval.
 4. Website `npm audit` (finding 27), as its own task.
