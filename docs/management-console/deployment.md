@@ -126,8 +126,10 @@ output directory `dist`, build system version 3, production variables exactly `N
 recorded. Build watch paths: the include field read back **empty** after creation (Cloudflare's documentation gives
 the default as `*` but does not say what an empty field does); the project owner then set include `apps/admin/*`,
 exclude empty. Whether saving it started a build was not recorded. Cloudflare's `*` also matches `/`, so the
-pattern covers every file below `apps/admin/` (docs, *Build watch paths*, read 2026-12-09). Not yet observed: that a documentation-only push creates
-no `nityagati-admin` deployment, and that a push changing `apps/admin/` creates one (section 10).
+pattern covers every file below `apps/admin/` (docs, *Build watch paths*, read 2026-12-09). **Verified for a
+documentation-only push:** the push of `75f7430` (2026-12-09, `docs/` only) appears in the project's deployment
+list with "No deployment available", and the latest successful deployment is still `ac0712d` (Cloudflare dashboard,
+project owner). Not yet observed: that a push changing `apps/admin/` creates a deployment (section 10).
 
 ## 4. Security headers
 
@@ -413,7 +415,7 @@ Each step needs approval. Stop at the first unexpected result.
 | 8 | **Go-live security requirements G1 and G2** (section 5): the project owner confirms the staff password (G1; if it cannot be confirmed, create the replacement account now and deactivate the old one after step 9); apply login rate limiting (G2). Each change needs its own approval | Yes (VPS or backend for G2) | G1: **satisfied** by owner confirmation (2026-12-07), recorded in section 5 and status.md (never the password). G2: requests above the limit are rejected (HTTP 429), a normal sign-in still works (FactoryFlow360 `docs/ops/nginx.md` §7.7). **G2 applied 2026-12-08**: rejection above the limit verified in production (section 5). Normal sign-in after the limit: a FactoryFlow360 production Android app sign-in succeeded and opened the home screen, **confirmed by the project owner** (2026-12-08). A valid Platform Staff sign-in is possible only after step 9 and is checked in smoke test items 5 and 6. **Do not continue to step 9 until both are verified.** State on 2026-12-08: both are met. G1 is met by owner confirmation. G2 is met by the production rate-limit results and the owner-confirmed Android sign-in. The nginx log evidence for that sign-in remains unverified; this step does not require it. Step 9 (G3) is still pending and needs its own approval |
 | 9 | Backend CORS (**G3**): append exactly `https://admin.nityagati.com` to `CORS_ALLOWED_ORIGINS` (keep existing entries, no trailing slash, no `pages.dev` origin, no wildcard) and check `CORS_ALLOW_ORIGIN_REGEX` (section 5). As read in step 3 (2026-12-08) both are empty, so the change is `CORS_ALLOWED_ORIGINS=https://admin.nityagati.com` with `CORS_ALLOW_ORIGIN_REGEX=` left empty. Then recreate the backend container from the **existing image** with the FactoryFlow360 documented command (`sudo docker compose --env-file docker-compose.prod.env up -d`, which recreates only containers whose configuration changed). A restart alone does not reload environment variables. The recreation interrupts the API briefly, the Android apps included. **Not applied; needs its own approval. This is go-live:** the Console can sign in from a browser from here on | Yes | Preflight checks below; Android apps still work. If G1 needed a replacement account, sign in with it and deactivate the old account now |
 | 10 | Production smoke test (section 8) | Yes | All checks pass |
-| 11 | Record evidence in status.md (G1–G3, step 7a result); tag the web release | No | — |
+| 11 | Record evidence in status.md (G1–G3, step 7a result); tag the web release | No | **In progress.** Recorded: G1 and G2 (earlier commits), the Batch 2 results including step 7a (`75f7430`), and the watch-path result of the `75f7430` push. Still to record: G3 (step 9) and the smoke test (step 10). Web release tag: **not created**; pending separate approval, after step 10 |
 
 CORS preflight checks after step 9:
 
@@ -473,8 +475,10 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
   deploy. D5 was applied in step 3a (confirmed by the project owner). The first push after D5 (`dfbff9c`)
   produced no observed GitHub check run or commit status during 6½ minutes of polling. The website's
   Deployments list, checked in Batch 2 (night of 8–9 December 2026), still shows `1f40eaf` as the latest
-  deployment, so no push since `1f40eaf` has deployed the website. Keep pushing as its own step and check the
-  website.
+  deployment, so no push since `1f40eaf` has deployed the website. The documentation-only push of `75f7430`
+  (2026-12-09) was observed directly: the website project lists it with "No deployment available", and its latest
+  successful deployment is still `1f40eaf` (Cloudflare dashboard, project owner). Keep pushing as its own step and
+  check the website.
 - **Website project settings** are recorded in section 1. The source of its Node.js version is not yet
   verified. Creating the second project must not edit the website project. The only website change is the
   build watch paths (D5, step 3a).
@@ -483,8 +487,13 @@ database. Item 10's Android sign-in updates that user's `last_login`, as every c
   assumes. If that assumption were wrong, `apps/website/*` would never match and website changes would stop
   deploying without an error. The first push after step 3a that changes `apps/website/` must produce a website
   deployment. If it does not, deploy manually and revisit the watch paths. The same assumption applies to the
-  Console's `apps/admin/*` (set during Batch 2): the next documentation-only push should create no
-  `nityagati-admin` deployment, and the first push that changes `apps/admin/` must create one.
+  Console's `apps/admin/*` (set during Batch 2). Observed so far, for both projects: the documentation-only push
+  of `75f7430` (2026-12-09) created no deployment ("No deployment available" in both deployment lists). That
+  confirms that this documentation-only push (1 commit, 5 files) did not build. Cloudflare still builds any push
+  with 20 or more commits, 3000 or more changed files, or no file changes, whatever the watch paths say. It does
+  not confirm the base-directory assumption: a pattern that never matched would give the same result. Only a
+  push that changes `apps/admin/` (or `apps/website/`) shows that; the first such push must create a deployment
+  in that project.
 - **Web Analytics on the Console depends on one Configuration Rule.** Zone-wide automatic Web Analytics stays on
   for the website; only the rule `Console: no Web Analytics` keeps its beacon off `admin.nityagati.com`. If the
   rule is disabled, deleted or its expression changed, the beacon returns. The CSP still blocks it (nothing is
