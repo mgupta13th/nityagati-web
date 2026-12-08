@@ -12,8 +12,9 @@ Status labels follow [AGENTS.md](../../AGENTS.md#status-vocabulary-use-exactly-t
   (`ed221e4`) on a disposable local database.
 
 Evidence is in [status.md](../project/status.md#verification-evidence). **No Console feature is verified in
-production**, because the Console is not deployed. Visual review was limited to screenshots of that browser
-run. No person has used the Console interactively.
+production**: its static files are published at `https://admin.nityagati.com` (Batch 2, night of 8–9 December
+2026), but nobody can sign in from a browser until production CORS allows that origin (G3, not applied). Visual review was limited to screenshots of that browser
+run. No person has signed in to the Console yet.
 
 ## Scope
 
@@ -225,5 +226,5 @@ Control on the details page. `PATCH /platform-admin/organizations/{id}/status` w
 | Desktop-first, usable on tablet and phone | ✅ Verified (local browser run at 1280, 768 and 375 px). Wide tables scroll horizontally inside their card on phones. |
 | Type check, tests and production build pass | ✅ `npm run typecheck`, `npm test`, `npm run build` in `apps/admin/`. M1 verification (2026-12-04): Windows only; the Linux build was not re-run in M1. Deployment-readiness verification (2026-12-04, uncommitted): Windows, plus a clean Linux build in WSL whose output is byte-identical to the Windows build ([status](../project/status.md#deployment-readiness-2026-12-04-uncommitted)). |
 | Accessible form labels, `role="alert"` errors, `aria-current` navigation | ✅ Present. Not audited with assistive technology. |
-| Deployable as a static SPA with history fallback | ✅ Verified locally (2026-12-04) under Cloudflare's local Pages runtime: no `404.html`, so deep links get `index.html`. Not deployed; see [deployment.md](deployment.md) |
-| Security headers and Content-Security-Policy | ✅ Defined in `apps/admin/public/_headers`; 0 CSP violations across the full browser suite (local, 2026-12-04). Not yet served in production |
+| Deployable as a static SPA with history fallback | ✅ Verified locally (2026-12-04) under Cloudflare's local Pages runtime: no `404.html`, so deep links get `index.html`. Also on Cloudflare Pages at `https://admin.nityagati.com` (2026-12-09, public requests): `/organizations?page=1` returns `index.html` with 200. Not live until G3; see [deployment.md](deployment.md) |
+| Security headers and Content-Security-Policy | ✅ Defined in `apps/admin/public/_headers`; 0 CSP violations across the full browser suite (local, 2026-12-04). Served at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026): headers present on `/`, a deep link and the JS asset (public requests, 2026-12-09); browser check of the static frontend with no visible CSP or console errors (project owner, 2026-12-09). Not yet checked during sign-in and use, which needs G3 (smoke test) |

@@ -28,7 +28,9 @@ See [ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md).
 
 ## Hosting security
 
-Defined, tested locally, **not deployed** (details and evidence in [deployment.md](deployment.md#4-security-headers)):
+Defined, tested locally, and **served** at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026;
+headers checked with public requests; on 2026-12-09 a browser check showed no visible CSP or console errors for the
+static frontend). The Console is not live until G3, so API communication from the browser is not yet verified (details and evidence in [deployment.md](deployment.md#4-security-headers)):
 
 - `apps/admin/public/_headers` sets a strict Content-Security-Policy (`default-src 'none'`, scripts only from
   the Console's own origin, network only to `https://api.nityagati.com`, `form-action 'none'`,
