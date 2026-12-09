@@ -30,7 +30,7 @@ See [ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md).
 
 Defined, tested locally, and **served** at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026;
 headers checked with public requests; on 2026-12-09 a browser check showed no visible CSP or console errors for the
-static frontend). The Console is not live until G3, so API communication from the browser is not yet verified (details and evidence in [deployment.md](deployment.md#4-security-headers)):
+static frontend). G3 was applied on 2026-12-09, but API communication from the browser is not yet verified (smoke test pending) (details and evidence in [deployment.md](deployment.md#4-security-headers)):
 
 - `apps/admin/public/_headers` sets a strict Content-Security-Policy (`default-src 'none'`, scripts only from
   the Console's own origin, network only to `https://api.nityagati.com`, `form-action 'none'`,
@@ -43,7 +43,7 @@ static frontend). The Console is not live until G3, so API communication from th
   required" decision). The initial deployment relies on Platform Staff authentication, backend authorization,
   login rate limiting and production CORS restricted to `https://admin.nityagati.com`, plus a confirmed strong
   staff password (go-live requirements G1–G3: G1 satisfied by owner confirmation 2026-12-07; G2 **applied** to
-  production nginx and verified 2026-12-08; G3 **not yet applied**). Backend authorization is mandatory
+  production nginx and verified 2026-12-08; G3 **applied** to production and verified 2026-12-09). Backend authorization is mandatory
   regardless of hostname. When Access is added it is an additional layer only. See
   [deployment.md §5](deployment.md#5-access-control).
 

@@ -1,6 +1,6 @@
 # Project status — verified baseline
 
-**Last verified:** features 2026-12-04; Batch 2 deployment items 2026-12-09 (other rows carry their own dates). Re-verify anything older than the latest backend or web commit before relying on it.
+**Last verified:** features 2026-12-04; Batch 2 deployment items and G3 2026-12-09 (other rows carry their own dates). Re-verify anything older than the latest backend or web commit before relying on it.
 
 ## Summary
 
@@ -19,18 +19,21 @@ the procedure is written in [deployment.md](../management-console/deployment.md)
 2026) created the Pages project `nityagati-admin`, the custom domain `admin.nityagati.com` and the `pages.dev`
 redirect, and is complete subject to its recorded limitations
 ([evidence](#batch-2-cloudflare-pages-and-custom-domain-night-of-89-december-2026)). The static files are
-**published** and byte-identical to the verified build, but the Console is **not live**: the go-live security
-requirement G3, production CORS for `https://admin.nityagati.com`, is **not applied** and needs its own approval;
-the production API still refuses the Console's origin. G1 is satisfied by owner confirmation (2026-12-07). G2 was
-applied to production nginx and verified on 2026-12-08. Cloudflare Access is **deferred** (D10): the initial
+**published** and byte-identical to the verified build. The go-live security requirement G3, production CORS for
+`https://admin.nityagati.com`, was **applied** and verified on 2026-12-09
+([evidence](#g3-production-cors-2026-12-09)): the production API now allows the Console's origin, so sign-in from
+a browser is possible, but it is **not yet verified**; the production smoke test (step 10) is pending and needs
+its own approval. G1 is satisfied by owner confirmation (2026-12-07). G2 was applied to production nginx and
+verified on 2026-12-08. Cloudflare Access is **deferred** (D10): the initial
 deployment relies on application-level security.
 
 Security audit (2026-12-04, read-only): no bypass of backend authorization was found. Without Cloudflare Access,
 three requirements must be met before go-live: G1 a confirmed strong staff password, G2 login rate limiting, G3
 production CORS restricted to `https://admin.nityagati.com`. G1 is satisfied by owner confirmation (2026-12-07).
 G2 was rehearsed locally and then **applied** to production nginx and verified by the project owner on 2026-12-08
-([evidence](#g2-production-deployment-2026-12-08)); it limits sign-in attempts per client IP only. **G3 is not
-applied yet.** See
+([evidence](#g2-production-deployment-2026-12-08)); it limits sign-in attempts per client IP only. G3 was
+**applied** and verified on 2026-12-09 ([evidence](#g3-production-cors-2026-12-09)); sign-in from a browser is not
+yet verified. See
 [Security audit](#security-audit-2026-12-04) and
 [deployment.md §5](../management-console/deployment.md#5-access-control).
 
@@ -38,7 +41,7 @@ applied yet.** See
 
 | Item | Observed | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `75f7430`, locally and on `origin/develop`, **pushed** 2026-12-09 (`ac0712d..75f7430`, 1 commit: the Batch 2 Cloudflare deployment records): 0 ahead, 0 behind `origin/develop` (observed 2026-12-09, before the watch-path record). Earlier pushes: 2026-12-08 (`6599a26..ac0712d`, the G2 production verification records; `11d5892..499fe99` and `499fe99..6599a26`, repository-state updates; `4e9c3e5..11d5892`, the finalized G2 deployment readiness records; `2e9d952..4e9c3e5`, the G2 preparation documentation), 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
+| `nityagati-web` branch | `develop` at `ed01e0e`, locally and on `origin/develop`, **pushed** 2026-12-09 (`75f7430..ed01e0e`, 1 commit: the watch-path verification record): 0 ahead, 0 behind `origin/develop` (observed 2026-12-09, before the G3 record). Earlier pushes: 2026-12-09 (`ac0712d..75f7430`, the Batch 2 Cloudflare deployment records), 2026-12-08 (`6599a26..ac0712d`, the G2 production verification records; `11d5892..499fe99` and `499fe99..6599a26`, repository-state updates; `4e9c3e5..11d5892`, the finalized G2 deployment readiness records; `2e9d952..4e9c3e5`, the G2 preparation documentation), 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` was `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | `cf105bf` (parent `4b6d9c8`), pushed 2026-12-04 | `git log` |
 | Deployment-readiness changes | `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), pushed 2026-12-04 | `git log` |
@@ -48,7 +51,7 @@ applied yet.** See
 | Website build watch paths decision (D5) | `dfbff9c` (documentation only), pushed 2026-12-04 | `git log` |
 | `nityagati-web` tags | none | `git tag` |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
-| `FactoryFlow360` | `develop` at `debfbc0`, locally and on `origin/develop`, **pushed** 2026-12-08 (`72f474d..debfbc0`, 1 commit: the G2 production deployment record): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-09). No backend code change since production release `4d85c94`. Earlier pushes: 2026-12-08 (`4ab67e0..72f474d`, the G2 pre-deployment baseline checks; `9b115dd..4ab67e0`, the finalized G2 nginx deployment procedure; `ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 |
+| `FactoryFlow360` | `develop` at `fd896cb`, locally and on `origin/develop`, **pushed** 2026-12-09 (`debfbc0..fd896cb`, 1 commit: the G3 production CORS deployment record): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-09). No backend code change since production release `4d85c94`. Earlier pushes: 2026-12-08 (`72f474d..debfbc0`, the G2 production deployment record; `4ab67e0..72f474d`, the G2 pre-deployment baseline checks; `9b115dd..4ab67e0`, the finalized G2 nginx deployment procedure; `ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`); G3 changed only production configuration, not the release (§49) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 and §49 |
 | Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
 | `apps/erp/` | does not exist | file listing |
 
@@ -60,15 +63,15 @@ applied yet.** See
 | Platform Staff configured in production | **Verified**: staff login, `/auth/me` and a status change succeeded, and the audit event was written | same record (2026-12-03) |
 | Production Platform Staff accounts | **Verified**: one active account. No test account identified | Read-only query on production, 2026-12-04 (project owner); no personal data recorded |
 | Production database timezone (affects displayed times) | A production PostgreSQL session reports `TimeZone` = `Etc/UTC` (**verified**), which supports the application's UTC assumption. Per-role or per-database settings: not recorded. The Console's timestamp display **remains to be verified** without writes in the smoke test, against the existing 3 December 2026 audit event (D8) | Read-only query on production, 2026-12-04 (project owner); [deployment.md](../management-console/deployment.md#8-production-smoke-test) item 8 |
-| Console hosted at `admin.nityagati.com` (official hostname) | **Published, not live.** Pages project `nityagati-admin` serves the build of `ac0712d` (byte-identical to the verified local build) at `https://admin.nityagati.com` with its certificate active. Nobody can sign in from a browser until G3 (step 9). Initial deployment without Cloudflare Access (D10, decided 2026-12-04): Platform Staff authentication, backend authorization, login rate limiting (G2) and restricted CORS (G3), plus a confirmed strong staff password (G1) | Batch 2, night of 8–9 December 2026 (project owner); public requests, 2026-12-09 ([evidence](#batch-2-cloudflare-pages-and-custom-domain-night-of-89-december-2026)) |
-| Go-live security requirements G1–G3 | G1 strong staff password: **Satisfied by owner confirmation (2026-12-07):** The existing Platform Staff password is randomly generated, exceeds 20 characters, and is unique to this account. Password strength and uniqueness are not technically verifiable by the system. Password storage uses bcrypt. No default or hardcoded Platform Staff credentials were found (read-only code review, 2026-12-07). G2 login rate limiting: **applied and production-verified 2026-12-08** (per client IP; staff 6/minute, burst 5; customer 30/minute, burst 30), after a local rehearsal the same day (FactoryFlow360 `docs/ops/nginx.md` §7.8). Normal sign-in after the limit: a FactoryFlow360 production Android app sign-in succeeded and opened the home screen, confirmed by the project owner; server-side status unverified. G3 production CORS only `https://admin.nityagati.com`: **not applied** | [deployment.md §5](../management-console/deployment.md#5-access-control); owner confirmation, 2026-12-07; read-only code review of FactoryFlow360 `d35d068`, 2026-12-07; local G2 rehearsal, 2026-12-08; G2 production verification reported by the project owner, 2026-12-08 |
+| Console hosted at `admin.nityagati.com` (official hostname) | **Published; G3 applied 2026-12-09; sign-in from a browser not yet verified.** Pages project `nityagati-admin` serves the build of `ac0712d` (byte-identical to the verified local build) at `https://admin.nityagati.com` with its certificate active. Since G3 (step 9) the production API allows this origin, so sign-in from a browser is possible; nobody has signed in yet, and the smoke test (step 10) is pending approval. Initial deployment without Cloudflare Access (D10, decided 2026-12-04): Platform Staff authentication, backend authorization, login rate limiting (G2) and restricted CORS (G3), plus a confirmed strong staff password (G1) | Batch 2, night of 8–9 December 2026 (project owner); public requests, 2026-12-09 ([evidence](#batch-2-cloudflare-pages-and-custom-domain-night-of-89-december-2026)) |
+| Go-live security requirements G1–G3 | G1 strong staff password: **Satisfied by owner confirmation (2026-12-07):** The existing Platform Staff password is randomly generated, exceeds 20 characters, and is unique to this account. Password strength and uniqueness are not technically verifiable by the system. Password storage uses bcrypt. No default or hardcoded Platform Staff credentials were found (read-only code review, 2026-12-07). G2 login rate limiting: **applied and production-verified 2026-12-08** (per client IP; staff 6/minute, burst 5; customer 30/minute, burst 30), after a local rehearsal the same day (FactoryFlow360 `docs/ops/nginx.md` §7.8). Normal sign-in after the limit: a FactoryFlow360 production Android app sign-in succeeded and opened the home screen, confirmed by the project owner; server-side status unverified. G3 production CORS only `https://admin.nityagati.com`: **applied and production-verified 2026-12-09** ([evidence](#g3-production-cors-2026-12-09)); sign-in from a browser not yet verified | [deployment.md §5](../management-console/deployment.md#5-access-control); owner confirmation, 2026-12-07; read-only code review of FactoryFlow360 `d35d068`, 2026-12-07; local G2 rehearsal, 2026-12-08; G2 production verification reported by the project owner, 2026-12-08 |
 | `nityagati-admin.pages.dev` | Not an official address (decided 2026-12-04). Pages has no setting to disable it. The Bulk Redirect to `admin.nityagati.com` (step 7a) is **applied**: 301 with path and query preserved; the one deployment URL checked (`eddaed3e`) is redirected too | Cloudflare docs, read 2026-12-04; Batch 2 (project owner) |
 | DNS for `admin.nityagati.com` | **Created by Pages** (step 7); resolves to Cloudflare; certificate active. Was NXDOMAIN on 2026-12-04 | Batch 2 (project owner) |
 | Web Analytics on `admin.nityagati.com` | Zone automatic Web Analytics stays **on** for the website. **Off for `admin.nityagati.com`** through the Configuration Rule `Console: no Web Analytics` (*Disable Real User Monitoring*). Effect checked with public requests and in a browser: 0 `cloudflareinsights` requests out of 12, no visible CSP or console errors | Dashboard and browser DevTools (project owner); public requests, 2026-12-09 |
 | Cloudflare Zero Trust | Free plan available on the account, **not activated**. Activation needs payment-card details, which may take about 10 days. Access is **deferred, not rejected** (D10): revisit Zero Trust Free then and add Access as an additional layer | Cloudflare dashboard, 2026-12-04 (project owner) |
 | Production API without credentials | `/platform-admin/organizations`, `/staff`, `/audit-events` and `/auth/me` return **401**. `/docs`, `/redoc` and `/openapi.json` are public (200) | Anonymous GET requests, status codes only, 2026-12-04 |
 | Zone-level HSTS for `nityagati.com` | **Off**, and stays off (D6, decided 2026-12-04). `nityagati.com` and `www.nityagati.com`, the two hostnames checked, send no `Strict-Transport-Security` header | Cloudflare dashboard (project owner) and public response headers, 2026-12-04 |
-| Production CORS allows the Console origin | **No; G3 not applied, needs its own approval.** `CORS_ALLOWED_ORIGINS` and `CORS_ALLOW_ORIGIN_REGEX` are both empty in the production env file and in the running backend (step 3, 2026-12-08). The preflight from `https://admin.nityagati.com` returns **400 `Disallowed CORS origin`**, and a sign-in attempt at `https://admin.nityagati.com/login` fails with the network-failure message; `/health` answers normally | Read-only VPS commands, 2026-12-08, and Batch 2 preflight, night of 8–9 December 2026 (project owner) |
+| Production CORS allows the Console origin | **Yes, since G3 (2026-12-09).** `CORS_ALLOWED_ORIGINS=https://admin.nityagati.com` and `CORS_ALLOW_ORIGIN_REGEX` empty, in the env file and in the running backend. Preflights from `https://admin.nityagati.com` return `200` with exactly that origin; `https://example.com`, `https://nityagati-admin.pages.dev` and `http://localhost:3000` are refused with `400 Disallowed CORS origin`. Sign-in from a browser not yet verified ([evidence](#g3-production-cors-2026-12-09)). Before G3: both values empty (step 3, 2026-12-08), and the preflight from the Console origin returned `400 Disallowed CORS origin` (Batch 2) | G3, reported by the project owner, 2026-12-09 (FactoryFlow360 `docs/backend/production_deployment.md` §49); read-only VPS commands, 2026-12-08; Batch 2 preflight, night of 8–9 December 2026 (project owner) |
 | Public website `nityagati.com` | **Verified** live (2026-10-30; HTTP 200 again in Batch 2, 2026-12-09). Untouched by M1 | `git status -- apps/website` is clean |
 | Website build/deploy pipeline | **Verified**: Cloudflare Pages Git integration, project `nityagati-web`, root directory `apps/website`, build command `npm run build`, output directory `out`, build system V3, production branch `develop`, automatic production deployments enabled. Build watch paths were `*` when read; the D5 paths (`apps/website/*`, `package.json`, `.npmrc`, `.nvmrc`, `.node-version`) were **applied** 2026-12-04 before the push (confirmed by the project owner). The push of `dfbff9c` produced no check run or commit status during 6½ minutes of polling. The website's Deployments list, checked in Batch 2, still shows `1f40eaf` as the latest successful deployment: no push since `1f40eaf` has deployed the website (the D5 watch paths; none of those commits touched them). No website setting was changed in Batch 2; `https://nityagati.com/` returns 200. The documentation-only push of `75f7430` (2026-12-09) was observed directly: listed with "No deployment available", latest successful deployment still `1f40eaf`. A push that changes `apps/website/` has not happened since D5, so the paths are not yet shown to trigger builds. No environment variables shown in the dashboard. The build log shows Node.js 22.23.4 and npm 10.9.9. **Not yet verified:** whether Node.js 22.23.4 comes from an explicit `NODE_VERSION` setting or the build-image default | Cloudflare dashboard screenshots shared 2026-12-04 (project owner); GitHub check runs on `ed99844` and `1f40eaf` (last deployment, 2026-10-29); GitHub API for `dfbff9c`, 2026-12-04; website Deployments list, Batch 2 (project owner) |
 | Website preview and `pages.dev` URLs | Preview deployments are public by default; their restriction is not enabled. `nityagati-web.pages.dev` and per-deployment URLs are public (no Access) | Dashboard screenshots and public requests, 2026-12-04 |
@@ -80,25 +83,53 @@ headless-Chrome run against a real local backend. **Prod** = verified in product
 
 | Feature | Backend | Auto | Browser | Prod |
 |---|---|---|---|---|
-| Staff login, session check, expiry handling, redirect-back | Verified (tests) | ✅ | ✅ | Blocked |
-| Temporary failure keeps the session (network/5xx) | n/a | ✅ | ✅ (API host blocked) | Blocked |
-| Overview (real totals, latest 5 events) | Verified | ✅ | ✅ | Blocked |
-| Organizations list (name, mobile, email, status, created; search; pagination) | Verified | ✅ | ✅ | Blocked |
-| Create organization (validation, one-time password, copy, copy failure) | Verified | ✅ | ✅ | Blocked |
-| One-time password protection (links, menus, breadcrumbs, Back/Forward, Sign out, tab reload) | n/a | ✅ | ✅ (programmatic `navigate()`: Auto only) | Blocked |
-| Organization details | Verified | ✅ | ✅ | Blocked |
-| Organization users | Verified | ✅ | ✅ | Blocked |
-| Activate / deactivate with confirmation | Verified | ✅ | ✅ | Blocked |
-| Platform Staff list, create, activate/deactivate, self-protection | Verified | ✅ | ✅ | Blocked |
-| Audit Logs (labels, summaries, details, filters) | Verified | ✅ | ✅ | Blocked |
-| My Account (read-only) | n/a | ✅ | ✅ | Blocked |
-| Shell: responsive sidebar, account menu, breadcrumbs, not-found, error boundary | n/a | ✅ | ✅ (1280/768/375 px) | Blocked |
+| Staff login, session check, expiry handling, redirect-back | Verified (tests) | ✅ | ✅ | Pending (smoke test) |
+| Temporary failure keeps the session (network/5xx) | n/a | ✅ | ✅ (API host blocked) | Not verified (not in the smoke test) |
+| Overview (real totals, latest 5 events) | Verified | ✅ | ✅ | Pending (smoke test) |
+| Organizations list (name, mobile, email, status, created; search; pagination) | Verified | ✅ | ✅ | Pending (smoke test) |
+| Create organization (validation, one-time password, copy, copy failure) | Verified | ✅ | ✅ | Not verified (a write; the smoke test writes nothing, D8) |
+| One-time password protection (links, menus, breadcrumbs, Back/Forward, Sign out, tab reload) | n/a | ✅ | ✅ (programmatic `navigate()`: Auto only) | Not verified (needs a write, D8) |
+| Organization details | Verified | ✅ | ✅ | Pending (smoke test) |
+| Organization users | Verified | ✅ | ✅ | Pending (smoke test) |
+| Activate / deactivate with confirmation | Verified | ✅ | ✅ | Not verified (a write, D8) |
+| Platform Staff list, create, activate/deactivate, self-protection | Verified | ✅ | ✅ | List: pending (smoke test). Create, activate/deactivate: not verified (writes, D8) |
+| Audit Logs (labels, summaries, details, filters) | Verified | ✅ | ✅ | Pending (smoke test) |
+| My Account (read-only) | n/a | ✅ | ✅ | Not verified (not in the smoke test) |
+| Shell: responsive sidebar, account menu, breadcrumbs, not-found, error boundary | n/a | ✅ | ✅ (1280/768/375 px) | Pending (smoke test) |
 | Staff password change | **Not available** (no endpoint) | — | — | Deferred |
 | Owner password recovery | **Not available** | — | — | Deferred (separate workstream) |
 
 No person has signed in to the Console yet. Visual review was limited to screenshots from the headless run.
 
 ## Verification evidence
+
+### G3 production CORS (2026-12-09)
+
+Deployment step 9 ([deployment.md §7](../management-console/deployment.md#7-deployment-procedure)), carried out on
+the VPS by the project owner, who reported the results on 2026-12-09. Full record: FactoryFlow360
+`docs/backend/production_deployment.md` §49.
+
+| Check | Result |
+|---|---|
+| Change | In `/opt/factoryflow360/docker-compose.prod.env`: `CORS_ALLOWED_ORIGINS=` became `CORS_ALLOWED_ORIGINS=https://admin.nityagati.com`; `CORS_ALLOW_ORIGIN_REGEX=` stayed empty. The diff against the backup showed exactly one changed line; the file stayed mode `600`. No `pages.dev` origin, no wildcard |
+| Backup | `/root/cors-g3-backup-20261209-070152/docker-compose.prod.env` (directory mode `700`, root; file mode `600`), identical to the original before the edit |
+| Pre-checks | All passed: clean working tree at `4d85c94`; both CORS values empty in the file and in the running backend; backend running; database healthy; local `/health` 200 |
+| Backend recreation | `docker compose --env-file docker-compose.prod.env up -d --no-deps --no-build backend`. Image unchanged (`sha256:2dd372a9…`, full ID in §49); database container not recreated, still healthy. Downtime not measured |
+| Running backend | Environment `[https://admin.nityagati.com]` and `[]`; parsed `['https://admin.nityagati.com']` and `None`; startup completed with no `ERROR` or `Traceback`; local `/health` 200; nginx error-log tail empty |
+| Allowed origin | Preflights from `https://admin.nityagati.com` to `/platform-admin/auth/login` and `/platform-admin/auth/me`: `200`, exactly that origin, `Vary` including `Origin`, methods `GET, POST, PUT, PATCH, DELETE`, headers including `Authorization` and `Content-Type`; no wildcard origin, no credentials header |
+| Refused origins | Preflights from `https://example.com`, `https://nityagati-admin.pages.dev` and `http://localhost:3000`: `400 Disallowed CORS origin`, no allow-origin header |
+| Health | `GET /health` with the Console origin: `200`, exactly that allow-origin, `Vary: Origin`. Without `Origin`: `200`, no allow-origin. `GET /health/db`: `200`, database connected |
+| Android sign-in | FactoryFlow360 production Android app, an existing active account: sign-in succeeded and the home screen opened. **Confirmed by the project owner.** The account's mobile number and password are not recorded. **Server-side status unverified** |
+
+**Not verified:** sign-in from a browser and the smoke test (step 10); any cross-origin request other than
+`GET /health`, such as a `POST` from the Console; the preflight for the customer `POST /auth/login`; localhost
+origins other than port 3000; the CORS headers on the G2 429 in a browser (finding 35); the nginx access-log record
+of the Android sign-in; the downtime during the recreation.
+
+Unchanged by G3: application-level per-account limiting remains deferred (FactoryFlow360 `AUTH_AUDIT.md` M2 stays
+open); account lockout remains out of scope; G2 still limits per client IP only, with its limitations; neither G2
+nor G3 is complete brute-force protection; D9 remains in force. G3 does not authorize the smoke test or a release
+tag; each needs its own approval.
 
 ### Batch 2: Cloudflare Pages and custom domain (night of 8–9 December 2026)
 
@@ -108,8 +139,8 @@ from the dashboard, `curl` or a browser; **outside** = public, unauthenticated r
 to the static site only (2026-12-09). No production CORS change, no backend container recreation, no VPS change and
 no real staff sign-in took place in Batch 2.
 
-**Batch 2 is complete**, subject to the limitations listed under *Not verified* below. It does not include G3, the
-smoke test or the release records, which remain pending.
+**Batch 2 is complete**, subject to the limitations listed under *Not verified* below. It does not include G3 (applied
+separately on 2026-12-09), the smoke test or the release records; the last two remain pending.
 
 **Completed**
 
@@ -129,15 +160,15 @@ smoke test or the release records, which remain pending.
 | Watch paths, documentation-only push | **Verified for this push.** `75f7430` (pushed 2026-12-09, changes under `docs/` only) appears in both projects' deployment lists with "No deployment available". `nityagati-admin`: latest successful deployment still `ac0712d`, so the `apps/admin/*` include rule did not build it. `nityagati-web`: latest successful deployment still `1f40eaf`, so the website's D5 paths did not build it. This shows that a small documentation-only push (1 commit, 5 files) does not build either project. Pushes with 20 or more commits or 3000 or more changed files build regardless (Cloudflare docs). It does not show that a change under `apps/admin/` or `apps/website/` does build (see *Not verified*) | Owner (Cloudflare dashboard, both projects) |
 | Reason G3 is needed | `/health` answers; the preflight `OPTIONS /platform-admin/auth/login` with `Origin: https://admin.nityagati.com` returns **400 `Disallowed CORS origin`**; a sign-in attempt at `/login` shows "Unable to reach the server. Check your connection. The change may or may not have been saved. Check before trying again." Matches the empty production CORS values read in step 3 (2026-12-08) | Owner |
 
-**Pending, each needing its own approval:** G3 production CORS and the backend container recreation (step 9,
-go-live); the production smoke test (step 10); the web release tag (step 11, not created). Step 11's records are
-in progress: Batch 2 and the watch-path result are recorded; G3 and the smoke test are not yet.
+**Pending, each needing its own approval:** the production smoke test (step 10); the web release tag (step 11,
+not created). G3 (step 9) was applied on 2026-12-09 ([evidence](#g3-production-cors-2026-12-09)). Step 11's
+records are in progress: Batch 2, the watch-path result and G3 are recorded; the smoke test is not yet.
 
 **Not verified**
 
 | Item | State |
 |---|---|
-| API communication and Platform Staff sign-in from the browser | Not possible before G3. The smoke test (step 10, not done) covers them, with the console checked throughout (item 3) |
+| API communication and Platform Staff sign-in from the browser | Not possible before G3; possible since G3 (2026-12-09) but not yet verified. The smoke test (step 10, not done) covers them, with the console checked throughout (item 3) |
 | `nityagati-admin.pages.dev` headers (step 6 as written) | Not performed: the redirect was in place first, so that hostname no longer serves the Console. The same checks were done on `admin.nityagati.com` |
 | Bot Fight Mode / JavaScript Detections | Dashboard state not checked. No challenge script in the HTML (outside) |
 | Email Address Obfuscation | Dashboard state not checked (no action required). No decode script in the HTML (outside) |
@@ -273,7 +304,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 | # | Finding | Severity | Status |
 |---|---|---|---|
 | 1 | Unpushed Console commits | — | **Resolved**: pushed 2026-10-30. The later commits `4b6d9c8` to `dfbff9c` were pushed 2026-12-04 |
-| 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for go-live | Open. Confirmed twice: both CORS values are empty in production (step 3, 2026-12-08), and the preflight from the Console origin returns 400 `Disallowed CORS origin` (Batch 2, night of 8–9 December 2026). Fixed by G3 (step 9), which needs its own approval |
+| 2 | Production CORS does not allow `https://admin.nityagati.com` | Blocker for go-live | **Resolved** 2026-12-09 by G3 (step 9): production now allows exactly `https://admin.nityagati.com`, and the preflight from that origin returns `200` (server-side and external checks, [evidence](#g3-production-cors-2026-12-09)). Sign-in from a browser is still to be verified in the smoke test. Before G3 it was confirmed twice: both CORS values empty in production (step 3, 2026-12-08), and the preflight from the Console origin returned 400 `Disallowed CORS origin` (Batch 2, night of 8–9 December 2026) |
 | 3 | `admin.nityagati.com` has no DNS or hosting | Blocker for deploy | **Resolved** in Batch 2 (night of 8–9 December 2026): Pages project `nityagati-admin`, custom domain active with its certificate, DNS created by Pages |
 | 4 | `Organization.is_active` was previously unenforced | — | Resolved in code (`141f053`), with tests |
 | 5 | Android apps sign out only on 401; a deactivated org returns 403 | Medium (UX) | Open. Decision needed |
@@ -306,7 +337,7 @@ Windows. The website install tree and export matched the deployed baseline. See
 | 32 | Staff emails are case-sensitive: two accounts can differ only in case, and sign-in needs the exact case | Low | Open |
 | 33 | `PLATFORM_STAFF_TOKEN_EXPIRE_MINUTES` accepts any integer (zero, negative or very large) | Low (configuration risk) | Open |
 | 34 | Platform Staff sign-in is single-factor | Medium (without Access) | Open. Recommended: staff MFA; Cloudflare Access when Zero Trust Free can be activated (D10) |
-| 35 | The G2 rate-limit response (HTTP 429) is generated by nginx without CORS headers. The browser blocks it, so the Console would show its network-failure message instead of "Too many sign-in attempts" (found in the local G2 rehearsal, 2026-12-08). The Android apps are not affected | Low (usability; no security impact) | **Decided** 2026-12-08 by the project owner in the G2 readiness review: the proposed G2 configuration includes exact-origin CORS on the 429. It adds `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` for that exact origin only (no echoed origin, no wildcard, no `pages.dev`, no credentials header) (FactoryFlow360 `docs/ops/nginx.md` §7.3). Rehearsed locally 2026-12-08: headless Chrome at that origin read the 429 message; other origins and requests without an origin got no CORS header; normal API CORS unchanged (`nginx.md` §7.5). **Applied** with G2 on 2026-12-08: in production the 429 carried `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` (response headers, `nginx.md` §7.8). Open only until the Console shows the message in a browser, which is possible only after G3 (smoke test) |
+| 35 | The G2 rate-limit response (HTTP 429) is generated by nginx without CORS headers. The browser blocks it, so the Console would show its network-failure message instead of "Too many sign-in attempts" (found in the local G2 rehearsal, 2026-12-08). The Android apps are not affected | Low (usability; no security impact) | **Decided** 2026-12-08 by the project owner in the G2 readiness review: the proposed G2 configuration includes exact-origin CORS on the 429. It adds `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` for that exact origin only (no echoed origin, no wildcard, no `pages.dev`, no credentials header) (FactoryFlow360 `docs/ops/nginx.md` §7.3). Rehearsed locally 2026-12-08: headless Chrome at that origin read the 429 message; other origins and requests without an origin got no CORS header; normal API CORS unchanged (`nginx.md` §7.5). **Applied** with G2 on 2026-12-08: in production the 429 carried `Access-Control-Allow-Origin: https://admin.nityagati.com` and `Vary: Origin` (response headers, `nginx.md` §7.8). Open only until the Console shows the message in a browser. That became possible when G3 was applied (2026-12-09) and is checked in the smoke test, not yet done |
 | 36 | When sign-in cannot reach the server, the Console shows "Unable to reach the server. Check your connection. The change may or may not have been saved. Check before trying again." The second sentence is meant for writes: `networkFailureMessage` in `apps/admin/src/api/client.ts` adds it to every non-`GET` request, sign-in included, where nothing is saved (seen at `https://admin.nityagati.com/login` in Batch 2, before G3) | Low (wording only) | Open. Recommended: a sign-in-specific message. Not a go-live blocker; no code change made |
 
 ## Open decisions
@@ -318,7 +349,7 @@ Windows. The website install tree and export matched the deployed baseline. See
    "Access required" decisions). It relies on Platform Staff authentication, backend authorization, login rate
    limiting (G2) and restricted production CORS (G3), plus a confirmed strong staff password (G1); G1–G3 are
    required before go-live. G1 is satisfied by owner confirmation (2026-12-07); G2 was applied and verified on
-   2026-12-08; G3 is **not yet applied**. Access is deferred, not rejected: revisit Zero Trust Free
+   2026-12-08; G3 was **applied** and verified on 2026-12-09. Access is deferred, not rejected: revisit Zero Trust Free
    when payment-card access is available (about 10 days) and add Access as an additional layer.
    `nityagati-admin.pages.dev` is not an official address. Also decided: production branch `develop` with
    automatic production deployments and no preview deployments (D3); website build watch paths (D5, applied
@@ -337,7 +368,9 @@ Windows. The website install tree and export matched the deployed baseline. See
    **satisfied** by owner confirmation 2026-12-07; G2 login rate limiting (finding 12), including CORS on the 429
    (finding 35): **applied** and production-verified 2026-12-08; the normal Android sign-in after the limit that
    deployment step 8 requires was confirmed by the project owner (server-side status unverified); G3 production
-   CORS only `https://admin.nityagati.com`.
+   CORS only `https://admin.nityagati.com`: **applied** and production-verified 2026-12-09 (the Android sign-in
+   after the recreation confirmed by the project owner, server-side status unverified; sign-in from a browser not
+   yet verified).
 2. Backend security workstream: stronger generated owner passwords, a staff self-service password change, and
    the security audit's post-go-live recommendations (findings 6, 14, 17 and 29–34).
 
@@ -349,10 +382,11 @@ Windows. The website install tree and export matched the deployed baseline. See
    December 2026); step 6 was replaced by the same checks on `admin.nityagati.com`, and the browser check after the
    Web Analytics rule passed for the static frontend (2026-12-09). Step 8 is complete (G1
    satisfied; G2 applied and verified, the normal Android sign-in after the limit confirmed by the project owner,
-   server-side status unverified). Next: apply G3 with the CORS change (step 9, go-live; **pending approval**),
-   then the production smoke test, which includes the console check during sign-in and use (item 3) and the
+   server-side status unverified). Step 9 is done: G3 applied and verified on 2026-12-09
+   ([evidence](#g3-production-cors-2026-12-09)). Next: the production smoke test (step 10; **pending approval**),
+   which includes the first sign-in from a browser, the console check during sign-in and use (item 3) and the
    timezone display without writes (finding 15). Every step needs approval. Step 11's records are in progress
-   (Batch 2 and the watch-path result of the `75f7430` push recorded; G3 and the smoke test still to record).
+   (Batch 2, the watch-path result of the `75f7430` push and G3 recorded; the smoke test still to record).
 4. Website `npm audit` (finding 27), as its own task.
 5. Tag the web release: **not created**; pending separate approval, after the smoke test (step 10).
 
