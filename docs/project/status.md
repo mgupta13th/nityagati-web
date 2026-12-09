@@ -25,8 +25,9 @@ redirect, and is complete subject to its recorded limitations
 smoke test (step 10) **passed** on 2026-12-09 for its agreed scope
 ([evidence](#production-smoke-test-2026-12-09)): Platform Staff sign-in and sign-out from a browser, the read-only
 pages and the timestamp display, with no writes through the Console (D8). Console writes, session expiry and the
-browser check of the rate-limit message (finding 35, skipped) are **not verified** in production. The web release
-tag is not created. G1 is satisfied by owner confirmation (2026-12-07). G2 was applied to production nginx and
+browser check of the rate-limit message (finding 35, skipped) are **not verified** in production. The release
+milestone is tagged `admin-v1.0.0` (2026-12-09, on the documentation commit `fb54d6b`); the deployed build is still
+`ac0712d`. G1 is satisfied by owner confirmation (2026-12-07). G2 was applied to production nginx and
 verified on 2026-12-08. Cloudflare Access is **deferred** (D10): the initial
 deployment relies on application-level security.
 
@@ -44,7 +45,7 @@ verified in the smoke test the same day. See
 
 | Item | Observed | Evidence |
 |---|---|---|
-| `nityagati-web` branch | `develop` at `a136d8f`, locally and on `origin/develop`, **pushed** 2026-12-09 (`ed01e0e..a136d8f`, 1 commit: the G3 record): 0 ahead, 0 behind `origin/develop` (observed 2026-12-09, before the smoke-test record). Earlier pushes: 2026-12-09 (`75f7430..ed01e0e`, the watch-path verification record; `ac0712d..75f7430`, the Batch 2 Cloudflare deployment records), 2026-12-08 (`6599a26..ac0712d`, the G2 production verification records; `11d5892..499fe99` and `499fe99..6599a26`, repository-state updates; `4e9c3e5..11d5892`, the finalized G2 deployment readiness records; `2e9d952..4e9c3e5`, the G2 preparation documentation), 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
+| `nityagati-web` branch | `develop` at `fb54d6b`, locally and on `origin/develop`, **pushed** 2026-12-09 (`a136d8f..fb54d6b`, 1 commit: the smoke-test record): 0 ahead, 0 behind `origin/develop` (observed 2026-12-09, before the tag record). Earlier pushes: 2026-12-09 (`ed01e0e..a136d8f`, the G3 record; `75f7430..ed01e0e`, the watch-path verification record; `ac0712d..75f7430`, the Batch 2 Cloudflare deployment records), 2026-12-08 (`6599a26..ac0712d`, the G2 production verification records; `11d5892..499fe99` and `499fe99..6599a26`, repository-state updates; `4e9c3e5..11d5892`, the finalized G2 deployment readiness records; `2e9d952..4e9c3e5`, the G2 preparation documentation), 2026-12-07 (`dfbff9c..1aaa38f`, the D10 documentation; `1aaa38f..4508e9a`, the repository status update; `4508e9a..2e9d952`, the G1 documentation) and 2026-12-04 (`1f40eaf..dfbff9c`, 7 commits) | `git push` output; `git rev-list --left-right --count origin/develop...HEAD`; `git ls-remote` |
 | Earlier 12 Console/build/docs commits | **Pushed** on 2026-10-30 (`origin/develop` was `1f40eaf`) | remote-tracking reflog |
 | M1 implementation | `cf105bf` (parent `4b6d9c8`), pushed 2026-12-04 | `git log` |
 | Deployment-readiness changes | `7713cbb` (lockfile security update, `public/_headers`, Zod `jitless`, deployment docs), pushed 2026-12-04 | `git log` |
@@ -52,7 +53,7 @@ verified in the smoke test the same day. See
 | Deployment readiness verification | `c43bd10` (documentation only), pushed 2026-12-04 | `git log` |
 | Pages deployment decisions (D3) | `7d93ea0` (documentation only), pushed 2026-12-04 | `git log` |
 | Website build watch paths decision (D5) | `dfbff9c` (documentation only), pushed 2026-12-04 | `git log` |
-| `nityagati-web` tags | none | `git tag` |
+| `nityagati-web` tags | `admin-v1.0.0`, annotated and unsigned, created and pushed 2026-12-09: tag object `1747bc05c58d08b16467cda1407f8231c2df8590`, pointing to commit `fb54d6b167184a1763de233308ff2ed631f8c96b` (the documentation milestone; the deployed build is `ac0712d`, and `apps/admin` is unchanged between them). The only tag. The tag push started no deployment: latest deployments still `ac0712d` (`nityagati-admin`) and `1f40eaf` (`nityagati-web`) | `git show`; `git ls-remote origin refs/tags/admin-v1.0.0` and `'refs/tags/admin-v1.0.0^{}'`; `git rev-parse admin-v1.0.0^{}`; Cloudflare dashboard (project owner), 2026-12-09 |
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
 | `FactoryFlow360` | `develop` at `fd896cb`, locally and on `origin/develop`, **pushed** 2026-12-09 (`debfbc0..fd896cb`, 1 commit: the G3 production CORS deployment record): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-09). No backend code change since production release `4d85c94`. Earlier pushes: 2026-12-08 (`72f474d..debfbc0`, the G2 production deployment record; `4ab67e0..72f474d`, the G2 pre-deployment baseline checks; `9b115dd..4ab67e0`, the finalized G2 nginx deployment procedure; `ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`); G3 changed only production configuration, not the release (§49) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 and §49 |
 | Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
@@ -140,7 +141,8 @@ Organizations search and pagination; which Audit Logs filter, if any, was select
 
 Unchanged by the smoke test: G2 limits per client IP only; application-level per-account limiting remains deferred
 (FactoryFlow360 `AUTH_AUDIT.md` M2 stays open); account lockout remains out of scope; neither G2 nor G3 is complete
-brute-force protection; D9 remains in force. The web release tag is not created and needs its own approval.
+brute-force protection; D9 remains in force. The smoke test did not authorize the web release tag; it was approved
+separately and created as `admin-v1.0.0` (2026-12-09).
 
 ### G3 production CORS (2026-12-09)
 
@@ -181,7 +183,8 @@ to the static site only (2026-12-09). No production CORS change, no backend cont
 no real staff sign-in took place in Batch 2.
 
 **Batch 2 is complete**, subject to the limitations listed under *Not verified* below. It does not include G3 (applied
-separately on 2026-12-09), the smoke test (done separately on 2026-12-09) or the release tag, which remains pending.
+separately on 2026-12-09), the smoke test (done separately on 2026-12-09) or the release tag (`admin-v1.0.0`, created
+separately on 2026-12-09).
 
 **Completed**
 
@@ -201,10 +204,10 @@ separately on 2026-12-09), the smoke test (done separately on 2026-12-09) or the
 | Watch paths, documentation-only push | **Verified for this push.** `75f7430` (pushed 2026-12-09, changes under `docs/` only) appears in both projects' deployment lists with "No deployment available". `nityagati-admin`: latest successful deployment still `ac0712d`, so the `apps/admin/*` include rule did not build it. `nityagati-web`: latest successful deployment still `1f40eaf`, so the website's D5 paths did not build it. This shows that a small documentation-only push (1 commit, 5 files) does not build either project. Pushes with 20 or more commits or 3000 or more changed files build regardless (Cloudflare docs). It does not show that a change under `apps/admin/` or `apps/website/` does build (see *Not verified*) | Owner (Cloudflare dashboard, both projects) |
 | Reason G3 is needed | `/health` answers; the preflight `OPTIONS /platform-admin/auth/login` with `Origin: https://admin.nityagati.com` returns **400 `Disallowed CORS origin`**; a sign-in attempt at `/login` shows "Unable to reach the server. Check your connection. The change may or may not have been saved. Check before trying again." Matches the empty production CORS values read in step 3 (2026-12-08) | Owner |
 
-**Pending, needing its own approval:** the web release tag (step 11, not created). G3 (step 9) was applied on
-2026-12-09 ([evidence](#g3-production-cors-2026-12-09)), and the production smoke test (step 10) passed the same day
-for its agreed scope ([evidence](#production-smoke-test-2026-12-09)). Step 11's records: Batch 2, the watch-path
-result, G3 and the smoke test are recorded.
+**Deployment procedure complete** (steps 1–11; step 6 replaced as recorded). G3 (step 9) was applied on 2026-12-09
+([evidence](#g3-production-cors-2026-12-09)), and the production smoke test (step 10) passed the same day for its
+agreed scope ([evidence](#production-smoke-test-2026-12-09)). Step 11 is done: Batch 2, the watch-path result, G3 and
+the smoke test are recorded, and the release is tagged `admin-v1.0.0` (2026-12-09; see Repository state).
 
 **Not verified**
 
@@ -428,10 +431,11 @@ Windows. The website install tree and export matched the deployed baseline. See
    ([evidence](#g3-production-cors-2026-12-09)). Step 10, the production smoke test, **passed** on 2026-12-09 for
    its agreed scope ([evidence](#production-smoke-test-2026-12-09)): the first sign-in from a browser, the console
    check during sign-in and use (item 3) and the timezone display without writes (finding 15); the browser 429
-   check was skipped (finding 35 open). Step 11's records are complete (Batch 2, the watch-path result of the
-   `75f7430` push, G3 and the smoke test); only the release tag remains. Every step needs approval.
+   check was skipped (finding 35 open). Step 11 is done: the records (Batch 2, the watch-path result of the
+   `75f7430` push, G3 and the smoke test) and the release tag `admin-v1.0.0` (2026-12-09). The first deployment's
+   procedure is complete; the open findings and the items marked not verified remain.
 4. Website `npm audit` (finding 27), as its own task.
-5. Tag the web release: **not created**; pending separate approval (the smoke test, step 10, is done).
+5. Tag the web release: **done** 2026-12-09, `admin-v1.0.0` on `fb54d6b` (see Repository state).
 
 ### P2 — hardening and growth
 
