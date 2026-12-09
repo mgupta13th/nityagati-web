@@ -30,7 +30,10 @@ See [ADR-0004](../decisions/0004-no-provisioning-secrets-in-browser.md).
 
 Defined, tested locally, and **served** at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026;
 headers checked with public requests; on 2026-12-09 a browser check showed no visible CSP or console errors for the
-static frontend). G3 was applied on 2026-12-09, but API communication from the browser is not yet verified (smoke test pending) (details and evidence in [deployment.md](deployment.md#4-security-headers)):
+static frontend). G3 was applied on 2026-12-09, and the production smoke test the same day verified sign-in,
+read-only API use and sign-out from the browser with no visible CSP or CORS errors; Console writes were not tested
+(D8) (details and evidence in [deployment.md](deployment.md#4-security-headers) and
+[§8](deployment.md#8-production-smoke-test)):
 
 - `apps/admin/public/_headers` sets a strict Content-Security-Policy (`default-src 'none'`, scripts only from
   the Console's own origin, network only to `https://api.nityagati.com`, `form-action 'none'`,

@@ -11,10 +11,12 @@ Status labels follow [AGENTS.md](../../AGENTS.md#status-vocabulary-use-exactly-t
 - **local browser run:** a headless-Chrome walkthrough of the real UI against a local FactoryFlow360 backend
   (`ed221e4`) on a disposable local database.
 
-Evidence is in [status.md](../project/status.md#verification-evidence). **No Console feature is verified in
-production**: its static files are published at `https://admin.nityagati.com` (Batch 2, night of 8–9 December
-2026), and production CORS has allowed that origin since 2026-12-09 (G3), but no sign-in from a browser has been verified yet (smoke test pending). Visual review was limited to screenshots of that browser
-run. No person has signed in to the Console yet.
+Evidence is in [status.md](../project/status.md#verification-evidence). **Production verification is limited to
+the read-only smoke test of 2026-12-09** ([deployment.md §8](deployment.md#8-production-smoke-test)): at
+`https://admin.nityagati.com` (published in Batch 2, night of 8–9 December 2026; production CORS allows it since
+G3, 2026-12-09) the project owner signed in and out from a browser, the read-only pages loaded, and one audit event's
+displayed time matched the database. Console writes, session expiry, the temporary-failure handling and the tablet and phone layouts are
+**not verified in production**. Other visual review was limited to screenshots of that browser run.
 
 ## Scope
 
@@ -226,5 +228,5 @@ Control on the details page. `PATCH /platform-admin/organizations/{id}/status` w
 | Desktop-first, usable on tablet and phone | ✅ Verified (local browser run at 1280, 768 and 375 px). Wide tables scroll horizontally inside their card on phones. |
 | Type check, tests and production build pass | ✅ `npm run typecheck`, `npm test`, `npm run build` in `apps/admin/`. M1 verification (2026-12-04): Windows only; the Linux build was not re-run in M1. Deployment-readiness verification (2026-12-04, uncommitted): Windows, plus a clean Linux build in WSL whose output is byte-identical to the Windows build ([status](../project/status.md#deployment-readiness-2026-12-04-uncommitted)). |
 | Accessible form labels, `role="alert"` errors, `aria-current` navigation | ✅ Present. Not audited with assistive technology. |
-| Deployable as a static SPA with history fallback | ✅ Verified locally (2026-12-04) under Cloudflare's local Pages runtime: no `404.html`, so deep links get `index.html`. Also on Cloudflare Pages at `https://admin.nityagati.com` (2026-12-09, public requests): `/organizations?page=1` returns `index.html` with 200. Sign-in from a browser not yet verified (G3 applied 2026-12-09; smoke test pending); see [deployment.md](deployment.md) |
-| Security headers and Content-Security-Policy | ✅ Defined in `apps/admin/public/_headers`; 0 CSP violations across the full browser suite (local, 2026-12-04). Served at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026): headers present on `/`, a deep link and the JS asset (public requests, 2026-12-09); browser check of the static frontend with no visible CSP or console errors (project owner, 2026-12-09). Not yet checked during sign-in and use; the smoke test covers this (possible since G3, 2026-12-09) |
+| Deployable as a static SPA with history fallback | ✅ Verified locally (2026-12-04) under Cloudflare's local Pages runtime: no `404.html`, so deep links get `index.html`. Also on Cloudflare Pages at `https://admin.nityagati.com` (2026-12-09, public requests): `/organizations?page=1` returns `index.html` with 200. In the production smoke test (2026-12-09), opening `/organizations?page=1` directly after signing in loaded the page; see [deployment.md](deployment.md#8-production-smoke-test) |
+| Security headers and Content-Security-Policy | ✅ Defined in `apps/admin/public/_headers`; 0 CSP violations across the full browser suite (local, 2026-12-04). Served at `https://admin.nityagati.com` since Batch 2 (night of 8–9 December 2026): headers present on `/`, a deep link and the JS asset (public requests, 2026-12-09); browser check of the static frontend with no visible CSP or console errors (project owner, 2026-12-09). During sign-in and read-only use in the production smoke test (2026-12-09): headers present with exactly one HSTS header, no red console errors and no visible CSP or CORS errors (project owner) |
