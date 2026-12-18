@@ -6,8 +6,9 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-18 (session 9: independent review of the O31 retirement (pass with findings) and the
-  authorized corrections; session 8: O31 decided (C37), shared-key routes retired in local, uncommitted code.
+- **Last updated:** 2026-12-18 (session 10: O31 committed locally, FactoryFlow360 `427585a` and nityagati-web
+  `9c89a94`, not pushed, not released; session 9: independent review of the O31 retirement (pass with findings) and
+  the authorized corrections; session 8: O31 decided (C37), shared-key routes retired in local, uncommitted code.
   §B.1 steps 1–5 are committed to FactoryFlow360's local `develop`; not pushed, not released).
 - **Overall state:** **Gate W0 accepted on 2026-12-10** (ADR-0009 fifth revision, approval S6, qualifications Q1–Q4 in
   ADR §14.2). **W0 is architecture approval only**: no implementation, release, migration, privilege change, production
@@ -17,8 +18,8 @@ assistant) session can resume the work without earlier conversation history.
   **implemented, tested, reviewed and committed to FactoryFlow360's local `develop`** (2026-12-10, owner-approved
   six-commit split: `d064177` (BE-2), `9e864df` (BE-1), `1bc07f2` (BE-13), `e9c5257` (route classification), `16ac8a9`
   (BE-12 Wave A), `d80cfab` (docs)). **Not pushed, not released.** Step 12 (O31) was authorized by C37 and is
-  implemented locally, not committed (WEB-220). Steps 6 to 11 and 13 onwards are not authorized. Evidence:
-  FactoryFlow360 `docs/backend/web_erp_backend_readiness.md`; ADR-0009 §22.
+  implemented and committed locally (`427585a`, 2026-12-18; not pushed, not released) (WEB-220). Steps 6 to 11 and 13
+  onwards are not authorized. Evidence: FactoryFlow360 `docs/backend/web_erp_backend_readiness.md`; ADR-0009 §22.
 
 ## How to use this tracker
 
@@ -183,7 +184,7 @@ acceptance of the fifth revision as gate W0 (2026-12-10).
 |---|---|---|---|
 | 0 | ADR finalization and decisions | **W0**: ADR-0009 accepted, including the final designs of O2, O20, O21, O23, the O25 plan and the restore-drill plan | **Completed** (W0 accepted 2026-12-10, S6) |
 | 1 | Backend contract readiness | BE-1 and BE-2 released; generated types usable | **In Progress**: BE-1 and BE-2 committed locally (not pushed, not released) |
-| 2 | Shared-production security, authorization and recovery readiness | ADR §14.4 steps 0–13 complete with evidence (privilege re-verification; drill; BE-13; replacement procedure approved, BE-15/BE-11/BE-17 with Bullet Bricks protected; BE-14; BE-9/BE-10/BE-16; AC-ISO Wave A; demo identities; evidence baseline; permission granted; Demo enabled; production checks; nginx limit; O31 resolved) | **In Progress**: BE-13, the route classification table and BE-12 (Wave A, customer tokens) committed locally (not pushed, not released); O31 retirement (step 12, C37) implemented locally, not committed; everything else not authorized |
+| 2 | Shared-production security, authorization and recovery readiness | ADR §14.4 steps 0–13 complete with evidence (privilege re-verification; drill; BE-13; replacement procedure approved, BE-15/BE-11/BE-17 with Bullet Bricks protected; BE-14; BE-9/BE-10/BE-16; AC-ISO Wave A; demo identities; evidence baseline; permission granted; Demo enabled; production checks; nginx limit; O31 resolved) | **In Progress**: BE-13, the route classification table and BE-12 (Wave A, customer tokens) committed locally (not pushed, not released); O31 retirement (step 12, C37) committed locally (`427585a`; not pushed, not released); everything else not authorized |
 | 3 | Web ERP foundation, shell and deployment pipeline | **W1a**: O24 decided; deployment working; no API access | Not Started |
 | 4 | Demo connection and Wave A (dashboard, books, reports, masters) | **W1b** passed (CORS last); Wave A usable in Nityagati Demo | Not Started |
 | 5 | Transaction integrity (backend) | BE-3 to BE-6 released; AC-FLT passed | Not Started |
@@ -285,7 +286,8 @@ and outstanding risks or decisions. "—" means none yet. Acceptance-criteria ID
 ### Phase 0 — ADR finalization and decisions
 
 **WEB-001 · Draft and revise ADR-0009** — Status: **Completed** · Priority: P0 · Depends: —
-- Files: `docs/decisions/0009-customer-web-erp-v1.md` (untracked, not committed).
+- Files: `docs/decisions/0009-customer-web-erp-v1.md` (untracked until 2026-12-18; committed locally in nityagati-web
+  `9c89a94`, not pushed).
 - Acceptance: the owner explicitly accepts W0 (WEB-004), or requests changes that are applied. Met: accepted 2026-12-10
   (S6); the acceptance record and qualifications Q1–Q4 are in ADR §14.2.
 - Evidence: fifth revision on 2026-12-10 (session 4) applies the owner's five clarifications (S5): C26–C31; platform
@@ -539,8 +541,8 @@ P1 (before AC-FLT-2 is relied on for a release that changes request schemas) · 
 - Acceptance: unit tests showing each of these is reported as breaking.
 - Evidence: —
 
-**WEB-220 · O31: retire or replace the shared-key routes** — Status: **Implemented locally** (2026-12-18; not committed,
-not released) ·
+**WEB-220 · O31: retire or replace the shared-key routes** — Status: **Implemented locally** (2026-12-18; committed
+locally 2026-12-18 as FactoryFlow360 `427585a`; not pushed, not released) ·
 Priority: P0 · Depends: WEB-221, O31
 - Decision (owner, 2026-12-18; C37): retire all five shared-key routes. Keep the OWNER self-service reset and Console
   provisioning; retire `provision_organization.ps1`; keep the deletion service dormant. Documentation first, then
@@ -564,6 +566,10 @@ Priority: P0 · Depends: WEB-221, O31
   SHA-256 itself; stale comments): full suite 2630 passed, 579 skipped, 0 failed (FastAPI 0.138.1); critical suites
   on 0.136.3 739 passed, 0 failed; full suite not run on 0.136.3; production's Starlette version not verified.
   OpenAPI: exactly the five approved removals. Remaining: commit, release and production key removal, each
+  separately approved.
+- Update (later on 2026-12-18): with the owner's approval, committed locally: FactoryFlow360 `develop` `427585a`
+  (parent `d80cfab`; the six steps 1–5 commits unchanged) and nityagati-web `develop` `9c89a94` (ADR-0009 and this
+  tracker, first committed). Neither commit is pushed. Remaining: push, release and production key removal, each
   separately approved.
 
 **WEB-221 · O31 usage investigation** — Status: **Completed** (2026-12-11; unknowns recorded; decided by C37) ·
@@ -918,6 +924,26 @@ task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
 
+#### 2026-12-18 — Session 10 (O31 local commits; local only)
+
+- **Last completed task:** with the owner's explicit approval, the reviewed O31 changes were committed locally:
+  FactoryFlow360 `develop` `427585a` (`feat(security)!: retire O31 shared-key API routes`; 47 files; parent `d80cfab`)
+  and nityagati-web `develop` `9c89a94` (ADR-0009 and this tracker, first committed; parent `a91f904`). Then this
+  documentation-only commit recorded them (ADR §22.7 status update; WEB-001, WEB-220, the status lines and the
+  session 8 and 9 entries).
+- **Current task and exact progress:** complete. **Not pushed, not released, not deployed**; production unchanged
+  (five routes live, both keys set).
+- **Verification performed:** before the commits, all three working trees were identical to the final audit and
+  `git diff --check` was clean; after them, all three were clean. No fetch or push; remote-tracking refs unchanged.
+- **Outstanding issues:** as in session 9 (full suite not run on 0.136.3; production's Starlette version unverified;
+  RK-31 open until release and key removal; the pre-existing suite-order sensitivity).
+- **Decisions needed from the owner:** push; later, release and production key removal (each separately).
+- **Recommended next task:** owner decision on pushing both repositories.
+- **Repository heads at end of session:** FactoryFlow360 `develop` at `427585a` (seven commits ahead of
+  `origin/develop` `fd896cb`); nityagati-web `develop` at this documentation commit on `9c89a94` (two ahead of
+  `origin/develop` `a91f904`); nityagati-workforce `master` `c761c6b` (clean).
+- **Context to resume:** ADR §22.7 (status update), WEB-220.
+
 #### 2026-12-18 — Session 9 (O31: independent pre-commit review and authorized corrections; local only)
 
 - **Last completed task:** read-only independent review of the whole O31 change (verdict: pass with findings; no
@@ -944,6 +970,8 @@ task; commands or context to resume; repository heads at the end of the session.
   commits ahead of `origin/develop`, plus uncommitted O31 changes); nityagati-web `develop` at `a91f904` (ADR and
   tracker untracked); nityagati-workforce `c761c6b` (clean).
 - **Context to resume:** ADR §22.7 (including "Independent review and corrections"), WEB-220.
+- **Update (later on 2026-12-18, session 10):** these changes were committed locally with the owner's approval
+  (FactoryFlow360 `427585a`; nityagati-web `9c89a94`); not pushed, not released.
 
 #### 2026-12-18 — Session 8 (O31 retirement: documentation first, then local implementation)
 
@@ -969,6 +997,8 @@ task; commands or context to resume; repository heads at the end of the session.
   plus uncommitted O31 changes); nityagati-web `develop` at `a91f904` (ADR and tracker untracked); nityagati-workforce
   `c761c6b` (clean).
 - **Context to resume:** ADR §22.7, WEB-220, then FactoryFlow360 `docs/backend/web_erp_backend_readiness.md`.
+- **Update (later on 2026-12-18):** reviewed and corrected in session 9, then committed locally in session 10
+  (FactoryFlow360 `427585a`; nityagati-web `9c89a94`); not pushed, not released.
 
 #### 2026-12-10 — Session 7 (O31 investigation; documentation and read-only checks only)
 

@@ -8,7 +8,8 @@
   Proposals marked **[P]** that W0 accepted are the target design; anything marked **[Open]** remains undecided.
 - **Implementation progress:** §22 (steps 1–5 implemented, tested, reviewed and committed to FactoryFlow360's local
   `develop` on 2026-12-10; not pushed, not released). O31 retirement (C37, step 12) implemented and tested locally on
-  2026-12-18, independently reviewed (pass with findings) and corrected (§22.7); not committed, not released.
+  2026-12-18, independently reviewed (pass with findings) and corrected (§22.7); committed locally on 2026-12-18
+  (FactoryFlow360 `427585a`, nityagati-web `9c89a94`); not pushed, not released.
 - **Covers:** `apps/erp` in this repository, and the FactoryFlow360 backend work it depends on.
 - **Progress tracking:** [docs/roadmap/customer-web-erp-progress.md](../roadmap/customer-web-erp-progress.md) is the
   durable task, decision, risk and session-handoff record for this work. This ADR records decisions; the tracker
@@ -2023,10 +2024,17 @@ Limitations:
   walker supports both, and the new suites pass under both.
 - Money as strings (§7.3) affects the Web ERP's generated types and formatting.
 
-### 22.7 O31 retirement (C37, §B.1 step 12): local, not committed, not released
+### 22.7 O31 retirement (C37, §B.1 step 12): committed locally, not pushed, not released
 
 [I, local, 2026-12-18] Implemented in FactoryFlow360's working tree on top of `d80cfab`. **Not committed, not pushed,
 not released.** Production still serves all five routes, and both production keys are still set.
+
+**Status update (later on 2026-12-18).** After the independent review and corrections below, and with the owner's
+explicit approval, both repositories were committed locally: FactoryFlow360 `develop` `427585a`
+(`feat(security)!: retire O31 shared-key API routes`, parent `d80cfab`) and nityagati-web `develop` `9c89a94`
+(this ADR and the tracker, committed for the first time; parent `a91f904`). **Neither commit is pushed.** Nothing is
+released or deployed: production still serves the five routes and both production keys stay set until a separately
+approved release.
 
 **Removed:**
 
