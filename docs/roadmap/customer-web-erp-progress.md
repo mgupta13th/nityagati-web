@@ -576,6 +576,10 @@ Priority: P0 · Depends: WEB-221, O31
 - Update (later on 2026-12-18): with the owner's approval, both repositories pushed to `origin/develop` as
   fast-forwards (FactoryFlow360 `fd896cb..427585a`, nityagati-web `a91f904..c52598d`); no CI workflow, so no build or
   deployment. Remaining: release and production key removal, each separately approved.
+- Correction (2026-12-19): "no CI workflow, so no build or deployment" holds for FactoryFlow360 only. nityagati-web
+  pushes to `develop` are built by Cloudflare Pages (website and Console), limited by build watch paths; the pushes
+  concerned changed only `docs/`, so no build is expected (not checked in the Cloudflare dashboard). See ADR §22.7
+  (correction, nityagati-web `fbe8e9b`).
 
 **WEB-221 · O31 usage investigation** — Status: **Completed** (2026-12-11; unknowns recorded; decided by C37) ·
 Priority: P0 · Depends: —
@@ -953,6 +957,11 @@ task; commands or context to resume; repository heads at the end of the session.
   nityagati-web `a91f904..c52598d`; this push-status update was then committed and pushed too. No CI workflow exists
   in either repository, so nothing was built or deployed. Still not released; production unchanged. Decisions now
   needed from the owner: release, then production key removal (each separately).
+- **Correction (2026-12-19):** the update above is wrong about nityagati-web. It has no GitHub workflow, but
+  Cloudflare Pages Git integration builds the website and the Console on every push to `develop`, limited by build
+  watch paths (`docs/management-console/deployment.md`). The pushes `a91f904..c52598d` and `c52598d..7bb4f60`
+  changed only `docs/`, so no build is expected; not checked in the Cloudflare dashboard. FactoryFlow360 has no
+  deployment automation. See ADR §22.7 (correction, `fbe8e9b`).
 
 #### 2026-12-18 — Session 9 (O31: independent pre-commit review and authorized corrections; local only)
 
