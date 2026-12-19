@@ -2044,6 +2044,16 @@ fast-forwards after a fetch showed origin unchanged: FactoryFlow360 `fd896cb..42
 repository has a CI workflow, so the push started no build or deployment. **Still not released:** production still
 serves the five routes and both production keys stay set until a separately approved release.
 
+**Correction (2026-12-19).** The sentence above, "Neither repository has a CI workflow, so the push started no build
+or deployment", is right for FactoryFlow360 and wrong for nityagati-web. FactoryFlow360 has no deployment automation:
+production changes only through the manual, tagged procedure in its `production_deployment.md` §32. nityagati-web has
+no GitHub workflow, but Cloudflare Pages Git integration builds the website (`nityagati-web`) and the Console
+(`nityagati-admin`) on every push to `develop`, limited by build watch paths (`apps/website/*` and root build files;
+`apps/admin/*`; `docs/management-console/deployment.md`). The nityagati-web pushes `a91f904..c52598d` and
+`c52598d..7bb4f60` changed only `docs/`. Documentation-only pushes have shown "No deployment available" in both
+projects (2026-12-09), so no build is expected from them; this was not checked in the Cloudflare dashboard. The
+statement about production is unaffected: nothing was released.
+
 **Removed:**
 
 - the five routes, their routers (`app/api/platform_admin.py`, `app/api/organization_provisioning.py`) and their
