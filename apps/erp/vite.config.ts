@@ -19,6 +19,14 @@ import { localDevelopmentHeaders, parseHeadersFile } from "./security-headers.ts
 // run side by side; strictPort keeps the dev CSP's hot-reload origin exact.
 const DEV_PORT = 5174;
 const PREVIEW_PORT = 4174;
+// The build identifier shown in the app (ADR-0009 §13.6): the short commit SHA
+// Cloudflare Pages builds from, or "local". Read from the environment only, so
+// a local build is deterministic.
+function buildId(): string {
+  const sha = process.env.CF_PAGES_COMMIT_SHA ?? "";
+  return /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 7) : "local";
+}
+
 // This app's folder, so the .env files are found wherever vite is started from.
 const APP_DIR = fileURLToPath(new URL(".", import.meta.url));
 
@@ -49,6 +57,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
 
   return {
     plugins: [react()],
+    define: { __BUILD_ID__: JSON.stringify(buildId()) },
     server: {
       port: DEV_PORT,
       strictPort: true,

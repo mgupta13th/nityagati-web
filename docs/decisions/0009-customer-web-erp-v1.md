@@ -77,6 +77,7 @@
 | S6 | Owner acceptance of the fifth revision as gate W0, 2026-12-10: checklist items W0-1 to W0-14 accepted, subject to qualifications 1–4 (§14.2) |
 | S7 | Owner decision on O31, 2026-12-18: retire all five shared-key routes; keep the OWNER self-service reset and Console provisioning; keep the deletion service dormant; documentation-first local implementation authorized. Commit, push, release and any production change (including removal of the two production keys) are not authorized |
 | S8 | Owner approval of the WEB-007 development plan (`docs/web-erp/development-plan.md`), 2026-12-25: plan decisions P-1 (local development before W1b), P-2 (local sign-in only through the Web ERP sign-in route; no mobile-login adapter) and P-3 (C33 gates the production release, not local implementation), and O14, O17 and O18 accepted. Clarification A: local development and automated tests use a local backend and synthetic local data; no separate deployed demo backend or database; local results do not replace Nityagati Demo acceptance after W1b. Clarification B: the local development CSP allows `http://localhost:8000`; the production CSP allows `https://api.nityagati.com` and never localhost. Sprint F1 authorized (local only; no commit, push or deployment) |
+| S9 | Owner decisions for sprint F4 (the application shell), 2026-12-25: F4 is built before F3 against a session interface, tested with a fake session; the running app shows no shell until F3 provides sign-in. O11: designed for 1280 px, fully usable down to 1024 px, with a notice below that. The "Demo" marker recognizes Nityagati Demo by its exact name, as a visual marker only (access stays with the allow-list, C13). Sprint F4 authorized (local only) |
 
 | # | Decision | Source |
 |---|---|---|
@@ -256,8 +257,9 @@ lists every route with its guard, its permitted token types and its permitted ro
     its layout, navigation or widgets.
   - Shared vocabulary: voucher names, statuses and messages match the backend and Flutter.
   - A visible "Demo" marker while the signed-in organization is Nityagati Demo, so screenshots and feedback are never
-    mistaken for real data.
-  - Minimum supported screen width: [Open] O11.
+    mistaken for real data. It recognizes the organization by its exact name (S9); it is never a security check.
+  - Minimum supported screen width: **decided (O11, S9):** designed for 1280 px, fully usable down to 1024 px, with a
+    "use a wider window" notice below that.
 
 ## 6. Authentication, session, organization context and roles
 
@@ -1853,7 +1855,7 @@ See §7.4.
 | O8 | Build watch path | Open | `apps/erp/*` (recommended) |
 | O9 | Feedback channel and review cadence | Open | — |
 | O10 | Should deployment wait for CI | Open | — |
-| O11 | Minimum supported screen width | Open | — |
+| O11 | Minimum supported screen width | **Decided** (S9, 2026-12-25) | Designed for 1280 px; usable down to 1024 px; a notice below that |
 | O12 | Pilot period before `erp-v1.0.0` | Open | Recommendation: two weeks without data corrections |
 | O13 | Billing or entitlement for Web ERP access | Open | Not in v1; not as a separate product entitlement (§13.1) |
 | O14 | Token storage | **Decided** (S8, 2026-12-25) | `sessionStorage`, key `nityagati_erp_customer_token` |

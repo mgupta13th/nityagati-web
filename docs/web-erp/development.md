@@ -1,9 +1,10 @@
 # Web ERP: development
 
-`apps/erp/` is the customer Web ERP. **Foundation (WEB-007 sprints F1 and F2, 2026-12-25):** a React + Vite +
-TypeScript + Mantine application that renders a placeholder page, with the typed API contract and transport (F2) not yet
-used by any page. It has no sign-in, navigation or ERP module. Those come
-in later sprints of the [development plan](development-plan.md), each separately approved. It is **not deployed**.
+`apps/erp/` is the customer Web ERP. **Foundation (WEB-007 sprints F1, F2 and F4, 2026-12-25):** a React + Vite +
+TypeScript + Mantine application with the typed API contract and transport (F2) and the application shell (F4). It has no
+sign-in yet (F3), so the running app shows only a signed-out page; the shell is exercised by the tests. No ERP module is
+built: every page says "In development". Later work follows the [development plan](development-plan.md), each sprint
+separately approved. It is **not deployed**.
 
 ## Commands
 
@@ -25,6 +26,9 @@ npm run api:generate  # regenerate src/api/generated/schema.ts from openapi/open
   same time. Both ports are strict: if one is busy, the command fails instead of moving to another port.
 - **Open the dev server as `http://localhost:5174`,** not `127.0.0.1`: the development CSP names `localhost`.
 - **Windows:** run Vitest from an upper-case drive path (`D:\...`), as for the Console.
+- **If every test file fails with "Vitest failed to find the current suite",** delete `node_modules/.vite` and run the
+  tests again. A dev server that was force-stopped can leave a stale lock in that cache. The folder is a Git-ignored
+  cache that Vite rebuilds.
 
 ## Configuration
 
@@ -175,6 +179,65 @@ const book = await api.get("/reports/day-book", { query: { from_date, to_date },
 - The production bundle is unchanged, because no page imports the transport yet. It contains no snapshot content and
   no platform path.
 
+## Application shell (F4)
+
+Decisions (ADR-0009 S9, 2026-12-25):
+- **Built before F3,** against a session interface (`src/session/session.tsx`). A session holds a client-side `id`, the
+  token, and the user's name and role, plus a `signOut` action. F3 provides the real session. Until then nothing creates
+  one, so the running app shows the signed-out page at every address, and the tests drive the shell with a fake session.
+- **Cached data belongs to one session.** Every query key starts with `sessionKey(session)` (the session `id`, never
+  the token), so a new session never reuses another's data, even data still fresh. F3 must also clear the query cache
+  on sign-out, as the Console does.
+- **O11:** designed for 1280 px and fully usable down to 1024 px. Below 1024 px a notice asks for a wider window.
+- **Demo marker:** shown when the organization's name is exactly `Nityagati Demo`. It is a visual marker, never a
+  security check: the backend allow-list decides access (C13). No organization ID is stored in the app.
+
+What the shell provides (`src/layouts/`, `src/app/`, `src/pages/`):
+
+| Part | Behaviour |
+|---|---|
+| Header | The brand mark; the organization name from `GET /organization`, with the Demo badge; an account menu with the user's name and role, "Change password" and "Sign out" |
+| Menu | Sections (Books, Reports, Masters, Transactions, Organization), built from `GET /permissions/me`. It shows a loading state, and an error with "Try again" if the permissions fail. Wave B entries carry "In development" |
+| Footer of the menu | The API host (with a "Local" badge for a local backend) and the build identifier: the short commit SHA from Cloudflare Pages (`CF_PAGES_COMMIT_SHA`), or `local` |
+| Pages | Every menu entry has its own address (`src/layouts/navigation.ts`). Until its sprint builds it, the page shows "In development" and loads no data. Unknown addresses show a not-found page inside the shell. The browser tab is titled with the page |
+| Errors | An error boundary per page: a crash shows a recoverable message, and navigating away recovers |
+| Lists | `src/lib/useListParams.ts`: page, page size (20, 50 or 100), sort (`?sort=-name` for descending, only fields the list allows) and search are kept in the URL. Defaults are left out, and changing the search, sort or size returns to page 1 |
+
+**Menu visibility is presentation only.** Each entry's rule in `navigation.ts` mirrors the backend guard named in its
+comment, for example `require_report_access("TRIAL_BALANCE")`. The backend still refuses what a role may not do, and a
+hidden page's address still opens: its data, once built, will come from the backend. Recheck the rules when a page is
+built or a backend guard changes.
+
+**Requests:** the shell makes two reads, `GET /permissions/me` and `GET /organization`, with the session token and no
+organization ID (ADR-0009 §6.3). TanStack Query retries reads only after network errors or 5xx, never writes (as in the
+Console).
+
+**Verification (2026-12-25, local):**
+- Typecheck passes, 161 tests pass (14 files), and the build passes.
+- Tests drive the real routes with a fake session and the fake backend. They cover:
+  - the signed-out page, with no API call, at three addresses (every route sits behind the same guard);
+  - header, menu and pages for an owner, and the hidden entries for a restricted manager;
+  - every address, the not-found page and sign-out;
+  - the Demo marker, loading failures with retry, and the narrow-screen notice;
+  - the error boundary and the list parameters;
+  - a session switch with the app's real 30-second cache, which never shows the previous session's organization;
+  - the read-retry rule.
+- Mutation checks were all caught:
+  - making every report key count as allowed;
+  - a case-insensitive Demo check;
+  - rendering the shell without a session;
+  - cache keys not scoped to the session.
+- Headless Chrome 159 checked both the dev server and the production preview. The signed-out page renders at `/` and
+  at a deep link, with 0 CSP refusals and 0 console errors. The CSP probes are unchanged.
+- **Not yet checked in a browser:** the shell itself, because the running app has no session until F3. Its visual review
+  at 1024 and 1280 px waits for F3.
+- **Bundle:** 605 KB (186 KB gzipped), against the Console's 875 KB. It contains no platform path and no snapshot
+  content. The two occurrences of `localhost` are React Router's internal URL base and the API-host label's check;
+  neither is a network destination.
+- **Bundle-size warning:** Vite warns that the chunk is over its 500 KB advisory limit; the Console's bundle is over it
+  too. It is not a defect. Route-level code splitting (pages loaded on demand) is planned with the first real Wave A
+  pages, before the bundle grows further.
+
 ## Source structure
 
 ```text
@@ -188,17 +251,18 @@ apps/erp/
 ├── openapi/                   the backend's snapshot (copy) and its source record
 ├── scripts/                   api:sync and api:generate
 └── src/
-    ├── main.tsx, App.tsx      entry point and the foundation placeholder page
+    ├── main.tsx, App.tsx      entry point; the router and providers
     ├── api/                   typed transport, contract tests; generated/ is the generated contract
-    ├── app/                   providers and theme (Nityagati navy, as the Console)
-    ├── lib/                   money and business-date formatting
-    └── test/                  test setup, the fake backend, the security-header and dev-server CSP tests
+    ├── app/                   providers, theme, query client, routes, the shell's two queries
+    ├── session/               the session interface (F3 provides the real session)
+    ├── layouts/               the shell, the menu model, the narrow-screen notice
+    ├── pages/                 the in-development, not-found and signed-out pages
+    ├── components/            error boundary, page header, loading, error and empty states (from the Console)
+    ├── lib/                   money, business dates, list parameters, the Demo rule, build information
+    └── test/                  test setup, fake backend, app renderer, shell and security-header tests
 ```
 
-Later sprints add the folders the Console uses, each in its own sprint:
-- `src/auth/` (F3: sign-in and session);
-- `src/layouts/` (F4: the application shell);
-- one folder per ERP module (Wave A and B sprints).
+Later sprints add sign-in (F3, in `src/session/`) and one folder per ERP module (Wave A and B sprints).
 
 Shared code with the Console is extracted only under ADR-0001, after real duplication.
 
@@ -207,6 +271,9 @@ Shared code with the Console is extracted only under ADR-0001, after real duplic
 The same packages and versions as the Console (React 19.3.0, Mantine 9.8.3, Vite 8.4.1, `@vitejs/plugin-react` 6.1.1,
 TypeScript 5.9.3, Vitest 5.1.2). The version ranges are identical, and so are the resolved direct versions.
 
-Only what is used is installed. F2 added one development dependency, `openapi-typescript` 7.13.0, pinned exactly because
-the committed generated file depends on its version. TanStack Query, React Router, React Hook Form and Zod are added in
-the sprints that first use them.
+Only what is used is installed:
+- **F2** added one development dependency, `openapi-typescript` 7.13.0, pinned exactly because the committed generated
+  file depends on its version.
+- **F4** added React Router 7.18.7, TanStack Query 5.108.4 and `@tabler/icons-react` 3.55.0, plus
+  `@testing-library/user-event` 14.6.14 for tests. All four use the Console's version ranges and resolved versions.
+- **Later:** React Hook Form and Zod are added in the sprint that builds the first form.

@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** The short commit SHA of the build, or "local" (set by vite.config.ts). */
+declare const __BUILD_ID__: string;

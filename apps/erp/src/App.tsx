@@ -1,30 +1,19 @@
-import { Badge, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { createBrowserRouter, RouterProvider } from "react-router";
 import { AppProviders } from "./app/AppProviders";
+import { appRoutes } from "./app/AppRoutes";
+import { SessionProvider } from "./session/session";
 
-interface AppProps {
-  testEnvironment?: boolean;
-}
+const router = createBrowserRouter(appRoutes);
 
-// Foundation placeholder (WEB-007 sprint F1). No sign-in, navigation, API
-// call or ERP module exists yet; those arrive in later, separately approved
-// sprints (docs/web-erp/development-plan.md).
-export default function App({ testEnvironment = false }: AppProps) {
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-
+// SessionProvider sits above the router, as the Console's AuthProvider does.
+// No session is provided yet: sign-in arrives with sprint F3, so every address
+// shows the signed-out page until then.
+export default function App() {
   return (
-    <AppProviders testEnvironment={testEnvironment}>
-      <Container size="sm" py="xl">
-        <Stack gap="sm">
-          <Group gap="sm">
-            <Title order={1}>Nityagati ERP</Title>
-            <Badge color="gray">In development</Badge>
-          </Group>
-          <Text>This is the application foundation. No ERP functionality is available yet.</Text>
-          <Text size="sm" c="dimmed">
-            API: {apiBaseUrl}
-          </Text>
-        </Stack>
-      </Container>
+    <AppProviders>
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
     </AppProviders>
   );
 }

@@ -6,7 +6,8 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
+- **Last updated:** 2026-12-25 (session 16: sprint F4, the application shell, implemented locally; uncommitted; O11
+  decided, S9). Before that: 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
   uncommitted). Before that: 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
   locally, uncommitted). Before that: 2026-12-25 (session 13, documentation only: WEB-007 started; draft development plan
   `docs/web-erp/development-plan.md` written for owner review). Before that: 2026-12-25 (session 12, documentation only: RR-8 part d, the synthetic-data backup and restore
@@ -725,10 +726,27 @@ not pushed or deployed) · Priority: P0 · Depends: WEB-102, WEB-301
   `nityagati_erp_customer_token` (if O14 accepted).
 - Evidence: —
 
-**WEB-304 · Application shell** — Status: Not Started · Priority: P0 · Depends: WEB-303
+**WEB-304 · Application shell** — Status: **Completed** (sprint F4, reviewed and committed locally on 2026-12-26; not
+pushed or deployed; the shell's visual review in a browser waits for F3) · Priority: P0 · Depends: WEB-303 (built first
+against a session interface: S9)
 - Acceptance: desktop-first layout (C3); navigation gated by `/permissions/me`; "Demo" marker for Nityagati Demo;
   build identifier visible; "In development" labels.
-- Evidence: —
+- Evidence (2026-12-25, local; details in `docs/web-erp/development.md`, "Application shell"):
+  - **Layout and navigation:** a Mantine AppShell. The menu is built from `/permissions/me`, and every Wave A and B
+    entry has its own address and an "In development" page.
+  - **Header and footer:** the organization from `/organization`, with the Demo marker (exact name, S9); the build
+    identifier and API host.
+  - **Also:** the narrow-screen notice (O11), an error boundary, and URL list parameters (page, size, sort, search).
+  - **Tests:** 161 pass; 4 mutation checks caught (menu gating, Demo rule, session guard, session-scoped cache).
+  - **Review and fixes (2026-12-26):** a read-only review led to five changes:
+    - the shell's cached data is keyed by the session, so a new session never sees the previous one's organization or
+      menu;
+    - F3 must clear the cache on sign-out (recorded);
+    - the bundle-size warning is recorded, with code splitting planned for the first Wave A pages;
+    - the retry rule is tested;
+    - the password icon and a documentation wording are corrected.
+  - **Browser:** headless Chrome shows the signed-out page under both the dev and production policies, with 0 CSP
+    refusals and 0 console errors. The shell itself is not browser-checked yet: it needs a session (F3).
 
 **WEB-305 · Security headers** — Status: **In Progress** (local part done 2026-12-25; the deployed check waits for W1a) ·
 Priority: P0 · Depends: WEB-301
@@ -903,7 +921,7 @@ architecture approval only (C32).
 | O8 | Build watch path | Open | `apps/erp/*` | Phase 3 |
 | O9 | Feedback channel and review cadence | Open | — | Phase 3 |
 | O10 | Deployment waits for CI | Open | — | Phase 3 |
-| O11 | Minimum supported screen width | Open | — | Phase 3 |
+| O11 | Minimum supported screen width | **Decided** (S9, 2026-12-25) | 1280 px design, 1024 px minimum, notice below | Phase 3 |
 | O12 | Pilot period before `erp-v1.0.0` | Open | Two weeks without data corrections | Phase 8 |
 | O13 | Billing or entitlement for Web ERP access | Open | Not in v1; not a product entitlement | Later |
 | O14 | Token storage | **Decided** (S8, 2026-12-25) | `sessionStorage`, key `nityagati_erp_customer_token` | Phase 3 |
@@ -1022,6 +1040,43 @@ tests and verification performed, with results; outstanding issues; decisions ne
 task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
+
+#### 2026-12-25 — Session 16 (sprint F4: application shell; local only)
+
+- **Last completed task:** sprint F4 (WEB-304), authorized by the owner with three decisions (S9):
+  - F4 is built before F3 against a session interface;
+  - O11: 1280 px design, 1024 px minimum;
+  - the Demo marker uses the organization's exact name.
+- **Current task and exact progress:** F4 reviewed, fixed and committed locally on 2026-12-26 (owner-approved); not
+  pushed.
+- **Files changed (uncommitted):**
+  - `apps/erp`:
+    - `package.json` and `package-lock.json`: React Router, TanStack Query and Tabler icons, at the Console's versions,
+      plus user-event for tests;
+    - `vite.config.ts` (build identifier) and `src/vite-env.d.ts`;
+    - `src/App.tsx`, `src/app/` (providers, query client, routes, shell queries), `src/session/`, `src/layouts/`,
+      `src/pages/` and `src/components/`;
+    - `src/lib/`: list parameters, Demo rule and build information;
+    - tests: `src/test/renderApp.tsx` and `shell.test.tsx`, plus three unit tests. `src/App.test.tsx` is replaced.
+  - Outside `apps/erp`: ADR-0009 (S9, §5, O11), the plan, `development.md`, `status.md` and this tracker.
+- **Verification performed:**
+  - typecheck, 161 tests and the build pass; 4 mutation checks caught;
+  - a read-only review found 5 points (1 medium, latent until F3; 1 low; 3 nits); all fixed or recorded;
+  - every test file once failed with "Vitest failed to find the current suite". The cause was a stale lock in
+    `node_modules/.vite` left by a force-stopped dev server; deleting the cache fixed it (now in development.md).
+  - headless Chrome CSP checks pass (signed-out page only);
+  - `apps/admin`, `apps/website` and FactoryFlow360 unchanged.
+- **Outstanding issues:**
+  - The shell has not been seen in a browser: without a session, only the signed-out page renders. Visual review at
+    1024 and 1280 px waits for F3.
+  - F3 must clear the query cache on sign-out, as the Console does.
+  - Vite's 500 KB chunk warning: plan route-level code splitting with the first Wave A pages.
+  - The menu's visibility rules mirror the backend guards by hand (presentation only). They should be rechecked when a
+    page is built or a guard changes.
+- **Decisions needed from the owner:** review F4; whether to commit; the next step (F5, or the BW-1/BW-2 backend work
+  for F3).
+- **Repository heads:** nityagati-web `develop` `ab7179b` (4 ahead of origin); FactoryFlow360 `develop` `3c8a4f1` (2
+  ahead). Nothing committed or pushed.
 
 #### 2026-12-25 — Session 15 (sprint F2: API contract and transport; local only)
 

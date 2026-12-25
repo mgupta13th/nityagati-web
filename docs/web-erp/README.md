@@ -1,6 +1,6 @@
 # Web ERP (future) — `apps/erp`
 
-**Status: Planned. The foundation (sprints F1 and F2) is committed locally, not pushed or deployed (2026-12-25).**
+**Status: Planned. The foundation (sprints F1, F2 and F4) is committed locally, not pushed or deployed (2026-12-26).**
 The approved plan is [development-plan.md](development-plan.md); local setup and the security headers are in
 [development.md](development.md). Nothing in this document authorizes further implementation: each sprint needs its own
 approval.

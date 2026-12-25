@@ -18,7 +18,7 @@ to it; they do not redefine it.
 |---|---|---|
 | `apps/website/` | Public website `nityagati.com` (Next.js, static export) | Must stay unaffected by admin/ERP work |
 | `apps/admin/` | Nityagati Management Console — internal, Platform Staff only | Separate auth boundary from the ERP |
-| `apps/erp/` | Customer-facing Web ERP: foundation only (sprint F1), not deployed | Each sprint needs its own approval ([plan](docs/web-erp/development-plan.md)) |
+| `apps/erp/` | Customer-facing Web ERP: foundation only (no ERP module yet), not deployed | Each sprint needs its own approval ([plan](docs/web-erp/development-plan.md)) |
 
 **Not an npm workspace.** Each app has its own `package.json` and `package-lock.json`, and is installed and
 built from its own directory. The root `package.json` has no `workspaces`, no dependencies, and no scripts;
