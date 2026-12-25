@@ -76,6 +76,7 @@
 | S5 | Owner review of the fourth revision, 2026-12-10: approves O2, O20, O21, O23, the O25 remediation plan and the restore-drill approach in principle, subject to final clarifications 1–5 |
 | S6 | Owner acceptance of the fifth revision as gate W0, 2026-12-10: checklist items W0-1 to W0-14 accepted, subject to qualifications 1–4 (§14.2) |
 | S7 | Owner decision on O31, 2026-12-18: retire all five shared-key routes; keep the OWNER self-service reset and Console provisioning; keep the deletion service dormant; documentation-first local implementation authorized. Commit, push, release and any production change (including removal of the two production keys) are not authorized |
+| S8 | Owner approval of the WEB-007 development plan (`docs/web-erp/development-plan.md`), 2026-12-25: plan decisions P-1 (local development before W1b), P-2 (local sign-in only through the Web ERP sign-in route; no mobile-login adapter) and P-3 (C33 gates the production release, not local implementation), and O14, O17 and O18 accepted. Clarification A: local development and automated tests use a local backend and synthetic local data; no separate deployed demo backend or database; local results do not replace Nityagati Demo acceptance after W1b. Clarification B: the local development CSP allows `http://localhost:8000`; the production CSP allows `https://api.nityagati.com` and never localhost. Sprint F1 authorized (local only; no commit, push or deployment) |
 
 | # | Decision | Source |
 |---|---|---|
@@ -1855,11 +1856,11 @@ See §7.4.
 | O11 | Minimum supported screen width | Open | — |
 | O12 | Pilot period before `erp-v1.0.0` | Open | Recommendation: two weeks without data corrections |
 | O13 | Billing or entitlement for Web ERP access | Open | Not in v1; not as a separate product entitlement (§13.1) |
-| O14 | Token storage | Open | `sessionStorage` (recommended) |
+| O14 | Token storage | **Decided** (S8, 2026-12-25) | `sessionStorage`, key `nityagati_erp_customer_token` |
 | O15 | Printing approach | Open | HTML print views now (recommended); backend PDFs later |
 | O16 | Platform Admin namespace and ERP route versioning | Open | Accept as built (§17.2, §17.3) |
-| O17 | `packages/api-client` | Open | Types in `apps/erp` in v1 (§7.4) |
-| O18 | Inactive-account 403 handling | Open | Keep 403; handle explicitly (§6.5) |
+| O17 | `packages/api-client` | **Decided** (S8, 2026-12-25) | ERP types in `apps/erp` in v1 (§7.4) |
+| O18 | Inactive-account 403 handling | **Decided** (S8, 2026-12-25) | Keep 403; end the session and show the inactive screen (§6.5, §11.2) |
 | O19 | What unblocks Wave D | Open | A credential policy (status.md open decision 4, D9) |
 | O20 | Demo test identities | **Design accepted at W0** (S6); open: source of the six controlled numbers; creation separately approved | — |
 | O21 | Allow-list and permission design | **Accepted at W0** (S6) as target design (§13.1) | — |
