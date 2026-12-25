@@ -6,7 +6,8 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
+- **Last updated:** 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
+  uncommitted). Before that: 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
   locally, uncommitted). Before that: 2026-12-25 (session 13, documentation only: WEB-007 started; draft development plan
   `docs/web-erp/development-plan.md` written for owner review). Before that: 2026-12-25 (session 12, documentation only: RR-8 part d, the synthetic-data backup and restore
   test, recorded as PASS (owner-reported); RR-8 not yet marked Met; O31 closure still open). Before that: 2026-12-20 (session 11, documentation only: Bullet Bricks Flutter pilot recorded as a separate
@@ -691,8 +692,8 @@ Priority: P0 · Depends: —
 
 ### Phase 3 — Web ERP foundation, shell and deployment pipeline (W1a)
 
-**WEB-301 · Scaffold `apps/erp`** — Status: **In Progress** (sprint F1 implemented locally 2026-12-25; uncommitted;
-awaiting owner review) · Priority: P0 · Depends: WEB-004
+**WEB-301 · Scaffold `apps/erp`** — Status: **Completed** (sprint F1, reviewed and committed locally as `7c17188` on
+2026-12-25; not pushed or deployed) · Priority: P0 · Depends: WEB-004
 - Files: `apps/erp/` (own `package.json` and lockfile, ADR-0006); patterns copied from `apps/admin/src/{api,auth,app,layouts}`.
 - Acceptance: `npm ci && npm test && npm run build` pass in `apps/erp`; `apps/admin` and `apps/website` unchanged.
 - Evidence (2026-12-25, local):
@@ -701,10 +702,22 @@ awaiting owner review) · Priority: P0 · Depends: WEB-004
   - No tracked change under `apps/admin` or `apps/website`.
   - In F1, only `src/app` is copied from the Console. `api`, `auth` and `layouts` belong to F2–F4.
 
-**WEB-302 · Generated API types** — Status: Not Started · Priority: P0 · Depends: WEB-102, WEB-301
+**WEB-302 · Generated API types** — Status: **Completed** (sprint F2, reviewed and committed locally on 2026-12-25;
+not pushed or deployed) · Priority: P0 · Depends: WEB-102, WEB-301
 - Acceptance: types generated from the committed snapshot; transport compiles against them; test forbids
   `/platform-admin` and `/organization-provisioning` paths.
-- Evidence: —
+- Evidence (2026-12-25, local; details in `docs/web-erp/development.md`, "API contract and transport"):
+  - **Snapshot:** a byte copy of FactoryFlow360 `427585a`, with its SHA-256 recorded and tested.
+  - **Types:** generated from the customer routes only (110 of 119 paths), with a drift test.
+  - **Transport:** typed calls only, with compile-time tests; `ApiError` keeps the backend's `code`.
+  - **Scan:** a test fails if a platform or provisioning path appears anywhere in `src`.
+  - **Money and dates:** exact formatting, with tests.
+  - **Results:** typecheck passes, 111 tests pass, and 4 mutation checks were caught. The bundle is unchanged.
+  - **Review and fixes:** a read-only review led to four changes:
+    - exact handling of numbers in exponent form;
+    - a test that the contract fits the transport;
+    - a check of `VITE_API_BASE_URL`;
+    - the untested `api:sync` refusal path recorded for F5.
 
 **WEB-303 · Authentication and session** — Status: Not Started · Priority: P0 · Depends: WEB-302, WEB-201
 - APIs: the Web ERP sign-in route (BE-9), `GET /auth/me`, `GET /permissions/me`, `GET /organization`.
@@ -1009,6 +1022,39 @@ tests and verification performed, with results; outstanding issues; decisions ne
 task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
+
+#### 2026-12-25 — Session 15 (sprint F2: API contract and transport; local only)
+
+- **Last completed task:** sprint F2 (WEB-302), authorized by the owner.
+  - **Contract chain:** the backend snapshot is copied from FactoryFlow360's committed file (`427585a`) by
+    `npm run api:sync`; types are generated for customer routes only.
+  - **Transport:** typed `api` object; errors keep the backend's code.
+  - **Formatting:** exact money and IST business-date helpers. Tests and mutation checks are in place.
+- **Current task and exact progress:** F2 reviewed, fixed and committed locally (owner-approved); not pushed. F3 not started (it needs
+  BW-1 and BW-2 in the backend for local sign-in, P-2).
+- **Files changed (uncommitted, all in `apps/erp` unless noted):**
+  - `package.json` and `package-lock.json` (`openapi-typescript` 7.13.0, `api:*` scripts), `.gitattributes`;
+  - `openapi/openapi.json` and `openapi/source.json`;
+  - the `scripts/` folder (4 files);
+  - `src/api/`: `client.ts`, three tests, and `generated/schema.ts`;
+  - `src/lib/`: money and business-date helpers with tests;
+  - `src/test/fakeBackend.ts`;
+  - outside `apps/erp`: `docs/web-erp/development.md`, `docs/project/status.md`, this tracker, the plan's F2 row.
+- **Verification performed:**
+  - typecheck passes, 111 tests pass, and the build passes;
+  - a read-only review found 4 points (1 low bug, 1 missing guard, 2 nits); all fixed or recorded;
+  - mutation checks of the type tests, the path scan and the drift test were all caught;
+  - the bundle is unchanged;
+  - `apps/admin`, `apps/website` and FactoryFlow360 are unchanged (FactoryFlow360 is only read through Git).
+- **Outstanding issues:**
+  - Mobile-only routes (Appendix A, for example `/api/v1/workforce/me/*`) are still in the generated types. The backend
+    will refuse Web ERP tokens on them (BW-1). Removing them from the types needs the route classes exported with the
+    contract; this is noted for BW-1, not done.
+- **Decisions needed from the owner:** review F2; whether to commit; authorize the next step.
+  - Under P-2, F3 needs BW-1 and BW-2 implemented locally in FactoryFlow360 first.
+  - F4 (the shell) and F5 (CI) could also be done next.
+- **Repository heads:** nityagati-web `develop` `7c17188` (3 ahead of origin); FactoryFlow360 `develop` `3c8a4f1` (2
+  ahead). Nothing committed or pushed.
 
 #### 2026-12-25 — Session 14 (sprint F1: `apps/erp` foundation; local only)
 

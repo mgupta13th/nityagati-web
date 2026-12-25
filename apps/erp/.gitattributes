@@ -1,0 +1,6 @@
+# The OpenAPI snapshot is a byte-for-byte copy of the backend's committed file;
+# its SHA-256 is recorded in openapi/source.json, so Git must never convert it.
+openapi/openapi.json -text
+
+# Generated types are compared with the generator's LF output by a test.
+src/api/generated/*.ts text eol=lf
