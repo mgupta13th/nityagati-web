@@ -123,7 +123,7 @@ Sizes are relative (S, M, L), not estimates.
 | **F2 Contract and transport** | WEB-302 | Snapshot copied from the backend to `apps/erp/openapi/openapi.json`; `openapi-typescript` types generated and committed. Transport copied from the Console's `client.ts`. Money handled as exact decimal strings (15 responses use strings, ADR §7.3), dates as `YYYY-MM-DD` in IST | F1; O17 | Types compile. A test fails the build if `/platform-admin` or `/organization-provisioning` appears in `src`. Money utilities never use floating point (tests). **Committed locally 2026-12-25 (not pushed)** | M |
 | **F3 Authentication and session** | WEB-303 | Web ERP sign-in, `GET /auth/me` on load, global 401 sign-out, the 403 handling in ADR §11.2, `sessionStorage` | F2; P-2; O14; O18; BW-1/BW-2 for local end-to-end | Tests against the fake backend for every row of ADR §11.2. A local end-to-end sign-in once BW-2 exists. No test or code calls `POST /auth/login` | M |
 | **F4 Shell** | WEB-304 | Desktop-first layout (C3); navigation from `GET /permissions/me`; organization name from `GET /organization`; "Demo" marker; build identifier; "In development" labels; error boundary; list conventions (URL state, paging, sort) | F3 (built first against a session interface, S9); O11 | Navigation hides what `/permissions/me` denies (the backend still decides). Every page has its own URL. **Committed locally 2026-12-26 (not pushed)** | M |
-| **F5 CI** | WEB-306 | GitHub Actions: typecheck, lint, test and build for `apps/erp` and `apps/admin` | F1; O10 | Runs green on a branch push. **Pushing needs approval**, and the first push of `apps/erp` must follow §8 R1 | S |
+| **F5 CI** | WEB-306 | GitHub Actions: typecheck, lint, test and build for `apps/erp` and `apps/admin` | F1; O10 | Runs green on a branch push. **Pushing needs approval**, and the first push of `apps/erp` must follow §8 R1. **Committed locally 2026-12-26; verified on Linux in WSL; no linter (separate decision); first GitHub run needs a push** | S |
 
 ### 6.2 Wave A (Phase 4)
 
@@ -180,7 +180,7 @@ scripts, which only the owner runs. Nothing local touches them.
 
 | ID | Risk | Mitigation |
 |---|---|---|
-| R1 | **The first push containing `apps/erp` could trigger a Cloudflare Pages build** of the website or Console. The website deploys automatically on push (AGENTS.md) | Before that push: confirm the website and Console watch paths in the Cloudflare dashboard (O8). Push only with approval |
+| R1 | **The first push containing `apps/erp` could trigger a Cloudflare Pages build** of the website or Console. The website deploys automatically on push (AGENTS.md) | Before that push: confirm the website and Console watch paths in the Cloudflare dashboard (O8). Push only with approval. **Update 2026-12-26:** the recorded settings are `apps/website/*` plus root files (website) and `apps/admin/*` (Console). Neither covers `apps/erp/`, `.github/` or `docs/`; re-read the dashboards before the first push |
 | R2 | W1b takes much longer than the local work, leaving finished screens unused in production | Accepted: track L is built to wait. The preview (O22) lets the owner review screens before W1b |
 | R3 | Local results differ from Nityagati Demo: different data, configuration or timezone | Every Demo acceptance check is repeated after W1b (P-1). The local database timezone is recorded |
 | R4 | Money parsed as floating point gives wrong figures | Exact decimal handling from F2, with tests; the web app never calculates balances (ADR §10) |

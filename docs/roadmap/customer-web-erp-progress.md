@@ -6,7 +6,8 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-25 (session 16: sprint F4, the application shell, implemented locally; uncommitted; O11
+- **Last updated:** 2026-12-26 (session 17: sprint F5, the CI workflow, reviewed and committed locally). Before that:
+  2026-12-25 (session 16: sprint F4, the application shell, implemented locally; uncommitted; O11
   decided, S9). Before that: 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
   uncommitted). Before that: 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
   locally, uncommitted). Before that: 2026-12-25 (session 13, documentation only: WEB-007 started; draft development plan
@@ -760,10 +761,21 @@ Priority: P0 · Depends: WEB-301
   Headless Chrome checks, tests and a mutation check are in `docs/web-erp/development.md`. The deployed check is still
   pending.
 
-**WEB-306 · CI workflow** — Status: Not Started · Priority: P1 · Depends: WEB-301; O10
+**WEB-306 · CI workflow** — Status: **In Progress** (sprint F5 reviewed and committed locally on 2026-12-26; the first
+GitHub run needs an approved push; no linter, see below) · Priority: P1 · Depends: WEB-301; O10
 - Files: `.github/workflows/` (new).
 - Acceptance: typecheck, lint, tests and build for `apps/erp` and `apps/admin` on push to `develop`.
-- Evidence: —
+- Evidence (2026-12-26, local; details in `docs/web-erp/development.md`, "Continuous integration"):
+  - **Workflow:** `.github/workflows/ci.yml`, with two jobs: typecheck, tests and build for `apps/erp` (plus a check of
+    the production headers) and for `apps/admin`.
+    - **Security:** read-only permissions; actions pinned to commit SHAs; no secrets; no `pull_request_target`.
+    - **Runs:** pull-request runs are replaced by newer pushes; `develop` and `master` runs are never cancelled.
+  - **Linux:** the steps were run in WSL Ubuntu with the official Node 22.24.0 build. Web ERP: 171 tests, build and
+    headers check passed. Console: 97 tests and build passed.
+  - **Mutation checks:** both caught.
+  - **`api:sync`:** its refusal path, open since F2, is now tested (`sync-core.mjs`, 10 tests).
+  - **Not met:** "lint", because neither app has a linter. It is recorded as a separate decision, not added here.
+  - **Not yet:** a run on GitHub, which needs an approved push.
 
 **WEB-307 · Cloudflare Pages project and hostname (gate W1a)** — Status: **Blocked** (O24) · Priority: P0 ·
 Depends: WEB-301, WEB-305; O8; O24; owner approval
@@ -1040,6 +1052,38 @@ tests and verification performed, with results; outstanding issues; decisions ne
 task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
+
+#### 2026-12-26 — Session 17 (sprint F5: CI workflow; local only)
+
+- **Last completed task:** sprint F5 (WEB-306), authorized by the owner: build, review, fix, review, commit.
+  - **Workflow:** `.github/workflows/ci.yml` runs typecheck, tests and build for `apps/erp` and `apps/admin` on pushes
+    and pull requests to `develop` and `master`, plus a check of the ERP's production headers.
+  - **Also:** `api:sync`'s rules moved into `scripts/sync-core.mjs` and tested.
+- **Current task and exact progress:** F5 committed locally; not pushed. The workflow has never run on GitHub.
+- **Verification performed:**
+  - the steps ran in WSL Ubuntu with the official Node 22.24.0 build, verified by checksum, on a clean clone. The ERP
+    passed 171 tests and the Console 97; both builds and the headers check passed;
+  - the YAML parses; both mutation checks were caught;
+  - Windows: typecheck, tests and build pass;
+  - FactoryFlow360 was only read through Git.
+- **Review:** the first pass found two points, both fixed:
+  - runs on `develop` and `master` were cancelled by newer pushes; now only pull-request runs are;
+  - a hard-coded path in the sync script's log message.
+
+  The second pass found nothing further.
+- **Outstanding issues:**
+  - **No linter:** neither app has one. Adding ESLint would be a separate decision.
+  - **First run on GitHub:** needs an approved push.
+  - **R1 (push risk):** the recorded Cloudflare watch paths are `apps/website/*` plus root files (website, 2026-12-04)
+    and `apps/admin/*` (Console, 2026-12-09). Neither covers `apps/erp/`, `.github/` or `docs/`, so the push should
+    build neither. Re-read the dashboards before the first push.
+  - **O10** (deployment waits for CI) is still open; it is needed before W1a.
+- **Decisions needed from the owner:**
+  - whether to push, after the R1 check;
+  - whether to add a linter;
+  - the next step: the BW-1/BW-2 backend work for F3.
+- **Repository heads:** nityagati-web `develop` 6 ahead of origin after this commit; FactoryFlow360 `develop`
+  `3c8a4f1` (2 ahead).
 
 #### 2026-12-25 — Session 16 (sprint F4: application shell; local only)
 

@@ -1,0 +1,80 @@
+# Continuous integration for the Web ERP (apps/erp) and the Management Console
+# (apps/admin): WEB-007 sprint F5, tracker WEB-306.
+#
+# Checks only. It deploys nothing, uses no secret, and grants the workflow
+# read access to the repository contents only. Cloudflare Pages builds and
+# deploys separately (docs/management-console/deployment.md); whether a
+# deployment must wait for this workflow is open decision O10.
+#
+# Each job runs exactly the commands developers run locally, from the app's
+# own folder (ADR-0006: no root install). Actions are pinned to full commit
+# SHAs, with the release tag alongside; update both together.
+
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces its earlier run. Pushes to
+# develop and master are never cancelled, so every commit there keeps its own
+# result (the evidence O10 would rely on).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  erp:
+    name: Web ERP (apps/erp)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/erp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/erp/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: The build carries the production headers, with no local origin
+        run: |
+          cmp public/_headers dist/_headers
+          if grep -Eiq 'localhost|127\.0\.0\.1' dist/_headers; then
+            echo "dist/_headers names a local origin" >&2
+            exit 1
+          fi
+
+  admin:
+    name: Management Console (apps/admin)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

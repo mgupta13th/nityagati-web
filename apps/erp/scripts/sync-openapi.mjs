@@ -4,45 +4,44 @@
 //
 // The source is the FactoryFlow360 repository, by default the sibling folder
 // of nityagati-web; set FF360_DIR to use another checkout. The snapshot is
-// read from FactoryFlow360's HEAD commit (git show), never from its working
-// tree, so the copy is always a committed contract. The script refuses if the
-// working-tree snapshot has uncommitted changes, because then HEAD would not
-// be the contract the developer just exported.
+// read as committed (git show), never from the working tree, and the script
+// refuses if the working-tree snapshot has uncommitted changes, because then
+// the last commit would not be the contract the developer just exported.
+// The rules are in sync-core.mjs and tested in src/api/sync.test.ts.
 //
-// Reads FactoryFlow360 only; never writes to it. Run api:generate afterwards
-// (the npm script does both).
+// Reads FactoryFlow360 only, through Git; never writes to it. Run
+// api:generate afterwards (the npm script does both).
 
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCommittedSnapshot, SNAPSHOT_PATH, sourceRecord, SyncRefused } from "./sync-core.mjs";
 
-const SNAPSHOT = "backend/openapi/openapi.json";
 const appDir = fileURLToPath(new URL("..", import.meta.url));
 const backendRepo = resolve(process.env.FF360_DIR ?? resolve(appDir, "../../../FactoryFlow360"));
 
-const git = (...args) => execFileSync("git", ["-C", backendRepo, ...args], { encoding: "utf8" });
+const run = (...args) => execFileSync("git", ["-C", backendRepo, ...args]);
+const git = {
+  status: (path) => run("status", "--porcelain", "--", path).toString("utf8"),
+  lastCommit: (path) => run("log", "-1", "--format=%H", "--", path).toString("utf8"),
+  show: (commit, path) => run("show", `${commit}:${path}`),
+};
 
-const dirty = git("status", "--porcelain", "--", SNAPSHOT).trim();
-if (dirty) {
-  console.error(`Refusing: ${SNAPSHOT} has uncommitted changes in ${backendRepo}. Commit the backend snapshot first.`);
-  process.exit(1);
+let snapshot;
+try {
+  snapshot = readCommittedSnapshot(git);
+} catch (error) {
+  if (error instanceof SyncRefused) {
+    console.error(`Refusing (${backendRepo}): ${error.message}`);
+    process.exit(1);
+  }
+  throw error;
 }
 
-const commit = git("log", "-1", "--format=%H", "--", SNAPSHOT).trim();
-if (!/^[0-9a-f]{40}$/.test(commit)) {
-  console.error(`Refusing: no commit found for ${SNAPSHOT} in ${backendRepo}.`);
-  process.exit(1);
-}
-const content = execFileSync("git", ["-C", backendRepo, "show", `${commit}:${SNAPSHOT}`]);
-JSON.parse(content.toString("utf8")); // must be valid JSON
-
-const sha256 = createHash("sha256").update(content).digest("hex");
 mkdirSync(`${appDir}openapi`, { recursive: true });
-writeFileSync(`${appDir}openapi/openapi.json`, content);
-writeFileSync(
-  `${appDir}openapi/source.json`,
-  `${JSON.stringify({ repository: "FactoryFlow360", path: SNAPSHOT, commit, sha256 }, null, 2)}\n`,
+writeFileSync(`${appDir}openapi/openapi.json`, snapshot.content);
+writeFileSync(`${appDir}openapi/source.json`, sourceRecord(snapshot));
+console.log(
+  `Copied ${SNAPSHOT_PATH} from FactoryFlow360 ${snapshot.commit.slice(0, 7)} (sha256 ${snapshot.sha256.slice(0, 16)}…)`,
 );
-console.log(`Copied ${SNAPSHOT} from FactoryFlow360 ${commit.slice(0, 7)} (sha256 ${sha256.slice(0, 16)}…)`);

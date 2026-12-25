@@ -8,7 +8,7 @@
 
 | Track | Status | Authoritative record |
 |---|---|---|
-| Customer Web ERP (`app.nityagati.com`): **the primary product-development objective** | **Planned.** Development plan approved (WEB-007, 2026-12-25); the foundation is built and committed locally (sprints F1, F2 and F4, not pushed; the shell's browser review waits for F3); no deployment authorized (O24 open) | [tracker](../roadmap/customer-web-erp-progress.md) |
+| Customer Web ERP (`app.nityagati.com`): **the primary product-development objective** | **Planned.** Development plan approved (WEB-007, 2026-12-25); the foundation is built and committed locally (sprints F1, F2, F4 and F5, not pushed; the shell's browser review waits for F3; CI has not run on GitHub yet); no deployment authorized (O24 open) | [tracker](../roadmap/customer-web-erp-progress.md) |
 | Bullet Bricks Flutter ERP: operational adoption | In use since 2026-12-20 as the primary system for new transactions; initial pilot completed, not a comprehensive certification | FactoryFlow360 `docs/audits/AUDIT_TRACKER.md` |
 | O31 security release (`v3.17.0-shared-key-retirement`) | **Deployed** (owner-confirmed); **release closure open**: rollback readiness (a closure condition), remaining checks, and approvals B and C | FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14 |
 

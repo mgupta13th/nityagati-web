@@ -174,8 +174,9 @@ const book = await api.get("/reports/day-book", { query: { from_date, to_date },
   - adding a Platform Staff path to a source file fails the scan;
   - editing the generated file fails the drift test;
   - a header parameter added to the snapshot fails the "fits the transport" test.
-- **Not tested:** `api:sync`'s refusal when the backend snapshot has uncommitted changes. Only the clean path has run;
-  testing the refusal needs a throwaway Git repository, which is left for CI (F5).
+- **`api:sync`'s refusals are tested (F5):** its rules live in `scripts/sync-core.mjs`. `src/api/sync.test.ts` drives
+  them with a fake repository: a dirty, staged or untracked snapshot, no commit, truncated JSON and invalid UTF-8 are
+  all refused before anything is written. A clean snapshot reproduces the committed `source.json` exactly.
 - The production bundle is unchanged, because no page imports the transport yet. It contains no snapshot content and
   no platform path.
 
@@ -238,6 +239,44 @@ Console).
   too. It is not a defect. Route-level code splitting (pages loaded on demand) is planned with the first real Wave A
   pages, before the bundle grows further.
 
+## Continuous integration (F5)
+
+`.github/workflows/ci.yml` runs on every push and pull request to `develop` and `master`, and on demand. It deploys
+nothing and uses no secret.
+
+| Job | Folder | Steps |
+|---|---|---|
+| Web ERP | `apps/erp` | `npm ci`, `npm run typecheck`, `npm test`, `npm run build`; then `dist/_headers` must equal `public/_headers` and name no local origin |
+| Management Console | `apps/admin` | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` |
+
+- **Same commands as locally:** each job runs from its app's own folder (ADR-0006), on Ubuntu 24.04 with Node 22. That
+  is the major version Cloudflare Pages builds with (`NODE_VERSION=22`).
+- **Security:**
+  - the workflow may only read the repository (`permissions: contents: read`);
+  - the checkout does not keep its credentials;
+  - there is no `pull_request_target` trigger;
+  - each action is pinned to a full commit SHA, with its release tag beside it: `actions/checkout` v7.0.1 and
+    `actions/setup-node` v7.2.0. Update the SHA and the tag together.
+- **Runs:** a newer push to a pull request cancels that pull request's earlier run. Runs for pushes to `develop` and
+  `master` are never cancelled, so every commit keeps its own result.
+- **Not included:**
+  - **a linter:** neither app has one configured, and the strict TypeScript check is the static check. Adding ESLint
+    would be a separate decision;
+  - **the public website build:** Cloudflare builds it, and AGENTS.md's manual Linux build rule still applies;
+  - **`api:sync`:** CI tests the committed contract and does not need FactoryFlow360.
+- **Deployment:** whether a Pages deployment must wait for this workflow is open decision O10 (before W1a).
+
+**Verification (2026-12-26, local).** The workflow has not run on GitHub yet: that needs a push, which needs approval.
+- **Linux emulation:** in WSL Ubuntu, with the official Node 22.24.0 Linux build (checksum verified against nodejs.org,
+  npm 10.9.9), a clean clone of the repository plus the F5 changes ran both jobs' steps exactly. All passed:
+  - Web ERP: 171 tests in 15 files, the build and the headers step;
+  - Console: 97 tests in 8 files, and the build.
+
+  This was the first Linux run of the ERP's tests.
+- **Workflow file:** it parses as YAML with the intended triggers, read-only permissions, pinned actions and steps.
+- **Mutation checks, both caught:** a local origin added to `_headers` fails the headers step, and dropping the sync
+  script's dirty-snapshot check fails 3 tests.
+
 ## Source structure
 
 ```text
@@ -248,8 +287,9 @@ apps/erp/
 ├── vitest.config.ts
 ├── .env.development, .env.production
 ├── .gitattributes             no line-ending conversion of the snapshot
+│                              (CI: .github/workflows/ci.yml at the repository root)
 ├── openapi/                   the backend's snapshot (copy) and its source record
-├── scripts/                   api:sync and api:generate
+├── scripts/                   api:sync (rules in sync-core.mjs) and api:generate
 └── src/
     ├── main.tsx, App.tsx      entry point; the router and providers
     ├── api/                   typed transport, contract tests; generated/ is the generated contract

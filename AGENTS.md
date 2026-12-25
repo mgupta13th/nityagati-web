@@ -77,6 +77,9 @@ On Windows, run Vitest from an upper-case drive path (`D:\...`), not `d:\...`.
 
 ## Definition of done for a change
 
+CI (`.github/workflows/ci.yml`) repeats the `apps/erp` and `apps/admin` checks on every push and pull request to
+`develop` and `master`; it does not replace running them before committing.
+
 1. `npm run build` and `npm test` in `apps/admin/` pass. If anything the website build can see changed,
    `npm run build` in `apps/website/` passes too.
 2. Relevant backend tests pass, run **one suite per pytest process** (see
