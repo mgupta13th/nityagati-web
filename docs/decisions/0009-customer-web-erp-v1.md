@@ -120,7 +120,7 @@
 **Why C7 is withdrawn.** S1 item 7 asked that every push to `develop` "should automatically build and deploy the Web ERP
 to `https://app.nityagati.com`". The owner has stated (S4 item 7) that this statement is **not** approval for automatic
 production deployment of every `develop` commit. How and when Web ERP builds are deployed, and to which hostname, is
-therefore open (O24). Nothing is deployed until O24 is decided. C8 (owner reviews the live interface) still stands;
+therefore open (O24). No Web ERP build is deployed or promoted until O24 is decided; O24 does not govern backend releases. C8 (owner reviews the live interface) still stands;
 O24 must provide a way to meet it.
 
 Notes:
@@ -605,7 +605,7 @@ keys set. The plan below is kept as written on 2026-12-11; where it differs, C37
 |---|---|---|---|---|---|
 | A. Keep both keys active for now | Both keys stay usable from the internet with no rate limit. A leaked key can reset any unprotected organization (Bullet Bricks included until BE-15), attempt deletion (likely 500, F-20) and create organizations. Key use leaves no durable audit record | None | — | Nothing | None (status quo). C35 still requires resolution before W1b completes |
 | B. Unset both keys and recreate the backend container | All five routes answer 503 when the header is sent (422 without it) at once; the exposure ends | A short API interruption while the container is recreated (Flutter ERP, Console, Workforce). Provisioning only through the Console. The backend log history since 2026-12-09 is lost unless exported first | Put the two values back from the password manager and recreate again | The owner's judgement that usage is established enough for C35; a maintenance moment | A production configuration change and a container recreation; the owner runs it as `mukesh`; verify with the key-status check (expect "unset or empty") |
-| C. Retire the five routes in code | Removes the routes and the dormant keys for good; the smallest attack surface | No current consumer. Scripted provisioning, caller-chosen owner passwords, and cross-organization reset and deletion by key are lost (deletion has no other path) | Revert the commit and redeploy, then restore the variables | The O31 decision; the §21 exception; tracker rule 12; §B.1 step 12; a release (O24 undecided) | O31 decision, code approval, commit, release |
+| C. Retire the five routes in code | Removes the routes and the dormant keys for good; the smallest attack surface | No current consumer. Scripted provisioning, caller-chosen owner passwords, and cross-organization reset and deletion by key are lost (deletion has no other path) | Revert the commit and redeploy, then restore the variables | The O31 decision; the §21 exception; tracker rule 12; §B.1 step 12; a separately approved backend release (not governed by O24) | O31 decision, code approval, commit, release |
 | D. Replace a genuinely needed capability with a Platform Staff workflow | Individual identity, a specific permission and a durable audit record | Development effort: routes, a permission model (Platform Staff has no per-capability permission today apart from the planned `MANAGE_ORGANIZATION_WEB_ACCESS`, C21) and Console screens. Deletion needs F-20 fixed first | Revert, or disable the permission | A concrete need. None is identified: provisioning is already in the Console; reset is covered by the self-service reset and §13.4.3; deletion has no current need | An architecture and ADR change, implementation, release |
 
 **Decision (C37):** option C for all five routes. Option B is not authorized. The original recommendation was option C,
@@ -1509,7 +1509,7 @@ tracker.
 | W0-11 | Backend readiness items BE-1 to BE-17 | §8 |
 | W0-12 | Gate sequence W1a, W1b (steps 0–14), W2, W3 | §14 |
 | W0-13 | Acceptance criteria AC-ISO, AC-AUTH, AC-WRK, AC-FLT, AC-BB, AC-RST, AC-DR, AC-DB | §15 |
-| W0-14 | Acknowledgement of what stays open after W0 (§19), in particular O24 (nothing is deployed until decided), O26 and O31 | §19 |
+| W0-14 | Acknowledgement of what stays open after W0 (§19), in particular O24 (nothing is deployed until decided) [Clarified 2026-12-20: Web ERP deployment only], O26 and O31 | §19 |
 
 Not part of W0 and each separately approved later: any implementation, release, migration, privilege change, account
 creation, script execution, production query, reset and the restore drill.
@@ -1884,7 +1884,7 @@ See §7.4.
 - WORKER loses all ERP access outside the Workforce routes (C20). Any WORKER who genuinely uses the Flutter ERP needs a
   role change first (§6.4.4).
 - Bullet Bricks gains a hard reset protection and its owner loses the self-service reset (C24).
-- Nothing is deployed until O24 is decided; production API access waits for W1b; Bullet Bricks waits for W2.
+- No Web ERP deployment or production promotion until O24 is decided; production API access waits for W1b; Bullet Bricks waits for W2.
 - Isolation rests on application code. Code reading found no cross-organization path, but tests must prove it before
   W1b (Wave A) and W2 (all of v1).
 - Costs: transactions wait for backend work; document layouts exist in two applications; each tab needs its own
@@ -2053,6 +2053,13 @@ no GitHub workflow, but Cloudflare Pages Git integration builds the website (`ni
 `c52598d..7bb4f60` changed only `docs/`. Documentation-only pushes have shown "No deployment available" in both
 projects (2026-12-09), so no build is expected from them; this was not checked in the Cloudflare dashboard. The
 statement about production is unaffected: nothing was released.
+
+**Clarification (2026-12-20).** The statements in this section that O31 is not released, that production still serves the
+five routes, and the heading's "not released" describe the state when they were written. O31 has since been **deployed** to
+production in FactoryFlow360 `v3.17.0-shared-key-retirement` (`58018a6`), as confirmed by the owner. **The O31 release is
+not closed.** Rollback readiness, a formal closure condition (owner, 2026-12-20), and other closure items are open, and the
+removal of the production keys (approval B) and the post-release records (approval C) are not approved. This clarification
+changes no decision, approval or scope. Current record: FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14.
 
 **Removed:**
 

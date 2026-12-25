@@ -4,6 +4,16 @@
 
 ## Summary
 
+**Three separate tracks (2026-12-20).** Progress in one does not complete another.
+
+| Track | Status | Authoritative record |
+|---|---|---|
+| Customer Web ERP (`app.nityagati.com`): **the primary product-development objective** | **Planned.** `apps/erp/` does not exist; next is foundation and development planning (WEB-007); no deployment authorized (O24 open) | [tracker](../roadmap/customer-web-erp-progress.md) |
+| Bullet Bricks Flutter ERP: operational adoption | In use since 2026-12-20 as the primary system for new transactions; initial pilot completed, not a comprehensive certification | FactoryFlow360 `docs/audits/AUDIT_TRACKER.md` |
+| O31 security release (`v3.17.0-shared-key-retirement`) | **Deployed** (owner-confirmed); **release closure open**: rollback readiness (a closure condition), remaining checks, and approvals B and C | FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14 |
+
+The rest of this summary covers the Management Console.
+
 The Management Console v1 has been rebuilt on Mantine (task M1): a responsive application shell, an Overview
 dashboard, a My Account page, readable Audit Logs, and hardened session and error handling. A review
 correction pass then protected one-time passwords from every way of leaving the page, added session-race
@@ -57,13 +67,14 @@ verified in the smoke test the same day. See
 | Root `node_modules` | Removed 2026-12-04. It was a leftover of the pre-ADR-0006 workspace, with junctions into `apps/` | removal log in the M1 report |
 | `FactoryFlow360` | `develop` at `fd896cb`, locally and on `origin/develop`, **pushed** 2026-12-09 (`debfbc0..fd896cb`, 1 commit: the G3 production CORS deployment record): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-09). No backend code change since production release `4d85c94`. Earlier pushes: 2026-12-08 (`72f474d..debfbc0`, the G2 production deployment record; `4ab67e0..72f474d`, the G2 pre-deployment baseline checks; `9b115dd..4ab67e0`, the finalized G2 nginx deployment procedure; `ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`); G3 changed only production configuration, not the release (§49) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 and §49 |
 | Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
-| `apps/erp/` | does not exist | file listing |
+| `FactoryFlow360` (update 2026-12-20) | `develop` at `299cdbd`; `master` at `58018a6`, tagged `v3.17.0-shared-key-retirement`. The tagged release (Web ERP readiness steps 1–5 and O31) is **deployed** (owner-confirmed) | `git log`; FactoryFlow360 `docs/ops/o31_release_plan.md` §13 |
+| `apps/erp/` | does not exist (re-checked 2026-12-20). The customer Web ERP is the original product objective and stays **Planned**; no deployment is authorized (O24 open). The Bullet Bricks Flutter pilot of 2026-12-20 does not complete it | file listing; [tracker](../roadmap/customer-web-erp-progress.md) |
 
 ## Deployment state
 
 | Item | Status | Evidence |
 |---|---|---|
-| Backend at `api.nityagati.com` | **Verified** running `v3.16.0-db-role-separation`, migration `0019` | FactoryFlow360 deployment record §48 (2026-12-03) |
+| Backend at `api.nityagati.com` | Running `v3.17.0-shared-key-retirement` (`58018a6`): health endpoints 200, retired routes 404/405, exactly five approved OpenAPI removals (owner-confirmed, recorded 2026-12-20). Migration `0019` confirmed just before the deployment. Release closure and rollback readiness are **open**; do not recreate or remove the backend container without separate approval. Previously `v3.16.0-db-role-separation`, **Verified** 2026-12-03 | FactoryFlow360 deployment record §48 (2026-12-03); `docs/ops/o31_release_plan.md` §13–§14 (2026-12-20) |
 | Platform Staff configured in production | **Verified**: staff login, `/auth/me` and a status change succeeded, and the audit event was written | same record (2026-12-03) |
 | Production Platform Staff accounts | **Verified**: one active account. No test account identified | Read-only query on production, 2026-12-04 (project owner); no personal data recorded |
 | Production database timezone (affects displayed times) | A production PostgreSQL session reports `TimeZone` = `Etc/UTC` (**verified**), which supports the application's UTC assumption. Per-role or per-database settings: not recorded. The Console's timestamp display was **verified** without writes in the smoke test (2026-12-09): the existing 3 December 2026 audit event, stored as `2026-12-03 18:06:23.557756`, showed as `2026-12-03 18:06:23` UTC and `2026-12-03 23:36:23` IST | Read-only queries on production, 2026-12-04 and 2026-12-09 (project owner); [deployment.md](../management-console/deployment.md#8-production-smoke-test) item 8 |
@@ -442,7 +453,8 @@ Windows. The website install tree and export matched the deployed baseline. See
 6. Expiry warning before the 60-minute token runs out.
 7. A CI job for `npm ci && npm test && npm run build` in `apps/admin`.
 8. Decide the 403 handling for deactivated organizations in both Android apps.
-9. Evaluate OpenAPI type generation (ADR-0005) before `apps/erp`.
+9. Evaluate OpenAPI type generation (ADR-0005) before `apps/erp`. The next product-development workstream is Web ERP
+   foundation and development planning, WEB-007 in the [tracker](../roadmap/customer-web-erp-progress.md) (owner, 2026-12-20; not started).
 10. When payment-card access is available (expected in about 10 days from 2026-12-04), revisit Cloudflare
     Zero Trust Free and add Access in front of `admin.nityagati.com` and the `pages.dev` URLs as an additional
     layer (D10; plan in [deployment.md §5](../management-console/deployment.md#cloudflare-access-deferred)).

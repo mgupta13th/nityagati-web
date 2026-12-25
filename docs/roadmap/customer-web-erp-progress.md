@@ -6,19 +6,32 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-18 (session 10: O31 committed, FactoryFlow360 `427585a` and nityagati-web `9c89a94`, and
+- **Last updated:** 2026-12-25 (session 12, documentation only: RR-8 part d, the synthetic-data backup and restore
+  test, recorded as PASS (owner-reported); RR-8 not yet marked Met; O31 closure still open). Before that: 2026-12-20 (session 11, documentation only: Bullet Bricks Flutter pilot recorded as a separate
+  milestone; O31 release deployed (owner-confirmed), closure open with rollback readiness as a
+  formal closure condition; ADR-0009 O24 wording corrected; Web ERP foundation and development
+  planning added as the next product-development workstream, WEB-007). Before that: 2026-12-18 (session 10: O31 committed, FactoryFlow360 `427585a` and nityagati-web `9c89a94`, and
   both repositories pushed to `origin/develop`; not released; session 9: independent review of the O31 retirement (pass
   with findings) and the authorized corrections; session 8: O31 decided (C37), shared-key routes retired in local,
   uncommitted code. §B.1 steps 1–5 are committed to FactoryFlow360's `develop` and pushed; not released).
 - **Overall state:** **Gate W0 accepted on 2026-12-10** (ADR-0009 fifth revision, approval S6, qualifications Q1–Q4 in
   ADR §14.2). **W0 is architecture approval only**: no implementation, release, migration, privilege change, production
   query, script, account, reset, drill or deployment is authorized by it. Backend implementation waits for the owner's
-  separate authorization; its order is §B.1. `apps/erp/` does not exist. Nothing may be deployed until O24 is decided.
+  separate authorization; its order is §B.1. `apps/erp/` does not exist. **O24 is open: no Web ERP deployment or
+  production promotion is authorized.** O24 covers only `apps/erp` at `app.nityagati.com`; backend releases follow
+  FactoryFlow360 `production_deployment.md` §32 with their own approvals (owner, 2026-12-20).
+- **Objective (unchanged):** the customer Web ERP at `app.nityagati.com`, in `nityagati-web/apps/erp/`. The Bullet Bricks
+  Flutter pilot of 2026-12-20 is a separate milestone and does not complete any Web ERP phase, task or gate.
+- **Production release state (2026-12-20):** `v3.17.0-shared-key-retirement` (`58018a6`), with steps 1–5 and O31, is
+  **deployed** (owner-confirmed). **O31 release closure is open**; rollback readiness is a formal closure condition (owner,
+  2026-12-20; RK-38). Wording such as "not released" in older dated entries describes the state at that time.
+  Authoritative record: FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14.
 - **Implementation progress:** §B.1 steps 1–5 (BE-2, BE-1, BE-13, route classification, BE-12 Wave A) are
   **implemented, tested, reviewed and committed to FactoryFlow360's local `develop`** (2026-12-10, owner-approved
   six-commit split: `d064177` (BE-2), `9e864df` (BE-1), `1bc07f2` (BE-13), `e9c5257` (route classification), `16ac8a9`
-  (BE-12 Wave A), `d80cfab` (docs)). **Pushed to `origin/develop` on 2026-12-18; not released.** Step 12 (O31) was
-  authorized by C37 and is implemented, committed and pushed (`427585a`, 2026-12-18; not released) (WEB-220). Steps 6 to
+  (BE-12 Wave A), `d80cfab` (docs)). **Pushed to `origin/develop` on 2026-12-18; deployed in v3.17.0.** Step 12 (O31) was
+  authorized by C37 and is implemented, committed and pushed (`427585a`, 2026-12-18; deployed in v3.17.0)
+  (WEB-220). Steps 6 to
   11 and 13 onwards are not authorized. Evidence: FactoryFlow360 `docs/backend/web_erp_backend_readiness.md`; ADR-0009
   §22.
 
@@ -184,8 +197,8 @@ acceptance of the fifth revision as gate W0 (2026-12-10).
 | Phase | Name | Exit milestone | State |
 |---|---|---|---|
 | 0 | ADR finalization and decisions | **W0**: ADR-0009 accepted, including the final designs of O2, O20, O21, O23, the O25 plan and the restore-drill plan | **Completed** (W0 accepted 2026-12-10, S6) |
-| 1 | Backend contract readiness | BE-1 and BE-2 released; generated types usable | **In Progress**: BE-1 and BE-2 committed and pushed (not released) |
-| 2 | Shared-production security, authorization and recovery readiness | ADR §14.4 steps 0–13 complete with evidence (privilege re-verification; drill; BE-13; replacement procedure approved, BE-15/BE-11/BE-17 with Bullet Bricks protected; BE-14; BE-9/BE-10/BE-16; AC-ISO Wave A; demo identities; evidence baseline; permission granted; Demo enabled; production checks; nginx limit; O31 resolved) | **In Progress**: BE-13, the route classification table and BE-12 (Wave A, customer tokens) committed and pushed (not released); O31 retirement (step 12, C37) committed and pushed (`427585a`; not released); everything else not authorized |
+| 1 | Backend contract readiness | BE-1 and BE-2 released; generated types usable | **In Progress**: BE-1 and BE-2 deployed in v3.17.0; generated types wait for `apps/erp` (WEB-302) |
+| 2 | Shared-production security, authorization and recovery readiness | ADR §14.4 steps 0–13 complete with evidence (privilege re-verification; drill; BE-13; replacement procedure approved, BE-15/BE-11/BE-17 with Bullet Bricks protected; BE-14; BE-9/BE-10/BE-16; AC-ISO Wave A; demo identities; evidence baseline; permission granted; Demo enabled; production checks; nginx limit; O31 resolved) | **In Progress**: BE-13, the route classification table and BE-12 (Wave A, customer tokens) and the O31 retirement (step 12, C37) deployed in v3.17.0; **O31 release closure open** (RK-38); everything else not authorized |
 | 3 | Web ERP foundation, shell and deployment pipeline | **W1a**: O24 decided; deployment working; no API access | Not Started |
 | 4 | Demo connection and Wave A (dashboard, books, reports, masters) | **W1b** passed (CORS last); Wave A usable in Nityagati Demo | Not Started |
 | 5 | Transaction integrity (backend) | BE-3 to BE-6 released; AC-FLT passed | Not Started |
@@ -234,7 +247,7 @@ Order notes:
 | 5 | BE-12 (Wave A, mobile tokens) | Cross-organization tests for every Wave A route | Step 4 | ISO-1 to 5 and ISO-7 for Wave A | None (tests only) |
 
 **Progress of steps 1–5 (2026-12-10): implemented, tested, reviewed and committed locally (`d064177` (BE-2), `9e864df` (BE-1), `1bc07f2` (BE-13), `e9c5257` (route classification), `16ac8a9` (BE-12 Wave A), `d80cfab` (docs)); not pushed, not released.** **Update 2026-12-18: pushed to
-`origin/develop`; not released.**
+`origin/develop`; not released.** **Update 2026-12-20: deployed in v3.17.0 (owner-confirmed).**
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -354,10 +367,26 @@ Depends: —
 - Acceptance: each statement matches the code; separate docs-only change, approved first.
 - Evidence: —
 
+**WEB-007 · Web ERP foundation and development planning (balanced v1.0, C2)** — Status: **Not Started** ·
+Priority: P0 (next product-development workstream; owner, 2026-12-20) · Depends: the 2026-12-20 rollback-readiness
+records being accurate (documentation only; it does not wait for the O31 release)
+- **This is not an assessment of an existing frontend.** `nityagati-web/apps/erp/` does not exist: no directory, no tracked
+  file and no commit in the repository's history (checked 2026-12-20). The Flutter ERP is a separate application.
+- Scope (planning only): turn v1.0 = read-only office capability (Wave A) plus essential transactions (Wave B) into an
+  ordered development plan: the foundation (WEB-301 to WEB-306), the backend readiness each wave needs, and the decisions
+  needed first.
+- Inputs: ADR-0009, this tracker, the Console patterns in `apps/admin`, and the FactoryFlow360 backend work (§B.1 steps
+  1–5 and 12).
+- Decisions it will meet: O3 (essential transactions), O8, O10, O14, O17, O22 and O24, all open.
+- Does not authorize: creating `apps/erp/`, implementation, deployment or production access. Each needs its own approval.
+- Acceptance: a development plan covering the foundation, Wave A and Wave B, with dependencies and open decisions,
+  reviewed by the owner.
+- Evidence: —
+
 ### Phase 1 — Backend contract readiness (FactoryFlow360)
 
 **WEB-101 · BE-1: response documentation for 11 routes** — Status: **Completed** (committed `9e864df`; pushed
-2026-12-18; not released) · Priority: P0 · Depends: WEB-102
+2026-12-18; deployed in v3.17.0) · Priority: P0 · Depends: WEB-102
 - APIs: `GET /dashboard`, `GET /dashboard/cash-flow`, `GET /account-groups`, five `/ledger-accounts` list variants,
   `GET /outstanding`, `GET /pending-orders`, `GET /stock/current`. **Correction:** the other 8 of the original 19
   (`DELETE` for sales, purchases, receipts, payments, journals, contras, production, and `PATCH /users/{id}/password`)
@@ -370,8 +399,8 @@ Depends: —
   `backend/app/schemas/{dashboard,pending_order,stock,ledger_account}.py`. ADR §22.2.
 - Risks: money is rendered as strings on 15 routes (ADR §7.3 correction; RK-36).
 
-**WEB-102 · BE-2: OpenAPI snapshot export** — Status: **Completed** (committed `d064177`; pushed 2026-12-18; not
-released) · Priority: P0 · Depends: WEB-004
+**WEB-102 · BE-2: OpenAPI snapshot export** — Status: **Completed** (committed `d064177`; pushed 2026-12-18;
+deployed in v3.17.0) · Priority: P0 · Depends: WEB-004
 - Files: FactoryFlow360 `backend/scripts/export_openapi.py`, `backend/scripts/compare_openapi.py`,
   `backend/openapi/openapi.json`, `backend/openapi/baseline/openapi-fd896cb.json`, `backend/tests/openapi_contract/`;
   `apps/erp/openapi/openapi.json` will be a copy (ADR §7.2).
@@ -451,7 +480,7 @@ O32; read-only B2 key created by the owner; owner scheduling) · Priority: P0 ·
   **Not executed.**
 
 **WEB-209 · BE-13: destructive scripts refuse outside local and test** — Status: **Completed** (committed
-`1bc07f2`; pushed 2026-12-18; not released) · Priority: P0 ·
+`1bc07f2`; pushed 2026-12-18; deployed in v3.17.0) · Priority: P0 ·
 Depends: WEB-004
 - Files: FactoryFlow360 `backend/scripts/reset_database.sh`, `seed_database.py`, `seed_demo_data.py`,
   `core/config.py` (`APP_ENVIRONMENT`); production value (VPS change, approved separately).
@@ -543,8 +572,8 @@ P1 (before AC-FLT-2 is relied on for a release that changes request schemas) · 
 - Acceptance: unit tests showing each of these is reported as breaking.
 - Evidence: —
 
-**WEB-220 · O31: retire or replace the shared-key routes** — Status: **Implemented locally** (2026-12-18; committed
-as FactoryFlow360 `427585a` and pushed 2026-12-18; not released) ·
+**WEB-220 · O31: retire or replace the shared-key routes** — Status: **In Progress** (`427585a`; deployed in v3.17.0,
+owner-confirmed; release closure open) ·
 Priority: P0 · Depends: WEB-221, O31
 - Decision (owner, 2026-12-18; C37): retire all five shared-key routes. Keep the OWNER self-service reset and Console
   provisioning; retire `provision_organization.ps1`; keep the deletion service dormant. Documentation first, then
@@ -576,6 +605,27 @@ Priority: P0 · Depends: WEB-221, O31
 - Update (later on 2026-12-18): with the owner's approval, both repositories pushed to `origin/develop` as
   fast-forwards (FactoryFlow360 `fd896cb..427585a`, nityagati-web `a91f904..c52598d`); no CI workflow, so no build or
   deployment. Remaining: release and production key removal, each separately approved.
+- Update (2026-12-20): the owner granted approval A (release) for FactoryFlow360 `299cdbd`; it was merged (`58018a6`) and
+  tagged `v3.17.0-shared-key-retirement`. The release was paused before deployment, because the image contained the
+  untested Starlette 1.11.2 and the original image could not be preserved. The owner has since confirmed that it was
+  **deployed**: image `72553f3b0674…`, health endpoints 200, retired routes 404/405, exactly the five approved OpenAPI
+  removals.
+- **Closure is open** (2026-12-20). Outstanding: the rest of the post-release checks; C22 eligibility of the Nityagati Demo
+  OWNER and ADMIN; **rollback readiness, a formal closure condition (owner, 2026-12-20; RR-1 to RR-9)**; approval B (key
+  removal) and approval C (records), neither granted. Record: FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14.
+- Evidence review (2026-12-20, local records only): the saved production contract (20:48 IST) is identical to the release
+  snapshot and differs from the baseline by exactly the five approved removals. **No evidence was found for the archive, the
+  reconstructed image or its isolated test, so no RR criterion is Met.**
+- RR-6 draft written (2026-12-20; plan §14.3): the old image with the v3.17.0 Compose file. It **might** keep the five routes
+  closed; untested and not approved. RR-8: the production backup of 2026-12-21 21:00 UTC succeeded and was verified (owner-reported, 2026-12-22); the
+  synthetic restoration test (part d) is prepared and not run (plan §14.4). Minimum remaining
+  activities: plan §14.5.
+  - **Update (2026-12-25):** RR-8 part d **passed** (owner-reported).
+    - **Run:** procedure Revision 4.4, run ID `c6e4c0aa`. E1–E10 passed and cleanup C1–C3 completed.
+    - **Scope:** synthetic data only; no production dump was restored.
+    - **Record:** FactoryFlow360 `docs/ops/rr8_result_2026-12-25.md`.
+    - **Still open:** RR-8 is not yet marked Met. Plan §14 is in the O31 stash and still shows part d as not run, and the
+      owner decides on Met. The limit "the production dump itself was not restored" must be accepted in RR-9.
 - Correction (2026-12-19): "no CI workflow, so no build or deployment" holds for FactoryFlow360 only. nityagati-web
   pushes to `develop` are built by Cloudflare Pages (website and Console), limited by build watch paths; the pushes
   concerned changed only `docs/`, so no build is expected (not checked in the Cloudflare dashboard). See ADR §22.7
@@ -778,7 +828,8 @@ resettable list) — Status: Not Started · Priority: P1 · Depends: WEB-214
 **WEB-802 · Connection procedure** (fresh verified backup; permitted staff account enables Bullet Bricks with the W2
 approval as reason; reset protection stays; owner read-only check and one controlled transaction; evidence recorded) —
 Status: Not Started · Priority: P0 · Depends: WEB-801
-**WEB-803 · Pilot period** (O12) — Status: Not Started · Priority: P0 · Depends: WEB-802
+**WEB-803 · Pilot period** (O12) — Status: Not Started · Priority: P0 · Depends: WEB-802. This is the Web ERP pilot; the
+Bullet Bricks Flutter pilot of 2026-12-20 (§G.3) does not count towards it
 **WEB-804 · Release `erp-v1.0.0` (W3)** — Status: Not Started · Priority: P0 · Depends: WEB-803; owner approval
 
 ### Phase 9 — Additional ERP functionality
@@ -827,14 +878,14 @@ architecture approval only (C32).
 | O21 | Allow-list and permission design | **Accepted at W0** as target design | ADR §13.1 | — |
 | O22 | Interface preview before W1b | Open | Shell only, or synthetic fixtures in the build | Phase 3 |
 | O23 | Bullet Bricks safeguards and evidence | **Accepted at W0** as target design | ADR §13.7 | — |
-| O24 | Deployment trigger and production promotion | **Open** (C7 withdrawn) | Options in ADR §12.1; nothing decided | W1a |
+| O24 | Deployment trigger and production promotion (`apps/erp` only; not backend releases: owner, 2026-12-20) | **Open** (C7 withdrawn); no Web ERP deployment or promotion authorized | Options in ADR §12.1; nothing decided | W1a |
 | O25 | WORKER remediation plan and timing | **Accepted at W0**: observe (7 days), then enforce before W1b; each release separately authorized | — | — |
 | O26 | Reset protection: final approval; may protection precede single-organization recovery (B2) | **Open** (C29, C34). Default-protected model with Demo resettable accepted in principle; no removal of Bullet Bricks' reset and no production change until the replacement procedure is separately approved | Protect without waiting for B2 | Before §B.1 step 6 release |
 | O27 | Database access for the supplementary fingerprint | Open | Read-only session as `factoryflow_app` | Phase 2 |
 | O28 | User interface for managing the allow-list | Open | API at W1b; Console section before W2 | Phase 2 |
 | O29 | How the staff permission and reset protection are granted | **Decided (C30)** | — | — |
 | O30 | B2 key for the restore drill | **Decided (C31)**: read-only key | — | — |
-| O31 | Shared static API keys (Platform Admin reset/deletion; provisioning) | **Decided: C37** (2026-12-18): retire all five; implemented locally (ADR §22.7), not released; production keys still set | Retire all five once the owner checks show no current use; reintroduce deletion later as a Platform Staff permission if needed (ADR §6.4.5) | Before W1b completes |
+| O31 | Shared static API keys (Platform Admin reset/deletion; provisioning) | **Decided: C37** (2026-12-18): retire all five; deployed in v3.17.0 (owner-confirmed, 2026-12-20); release closure open; keys stay in the production environment file until approval B | Retire all five once the owner checks show no current use; reintroduce deletion later as a Platform Staff permission if needed (ADR §6.4.5) | Before W1b completes |
 | O32 | Restore-drill tooling | Open | Adapt the reviewed Stage 23 toolkit to the ADR §13.8 Compose specification | Before WEB-208 |
 
 ### D.3 Technical proposals awaiting approval (accepted only with ADR-0009)
@@ -889,7 +940,7 @@ Platform Admin namespace and versioning records; error-handling table.
 | RK-04 | Reset misses six adjustment tables (F-11) | Demo resets fail, or leave stale adjustments; deletion fails | BE-11 (WEB-204); no reset before AC-RST | — | Open |
 | RK-05 | `users.mobile` unique across organizations (F-09) | Number disclosure; numbers held platform-wide | Dedicated test identities and controlled numbers (C22) | O20 | Open |
 | RK-06 | Demo identified only by `organization_id` (F-14) | Operator error could target the wrong organization | IDs, never names; explicit ID and name on every reset; reset protection | — | Open |
-| RK-07 | Destructive seed/reset scripts (F-15) | Running them in production would damage all data | BE-13 (WEB-209), implemented locally; effective once committed and released | — (no production change needed) | Open (mitigation implemented locally) |
+| RK-07 | Destructive seed/reset scripts (F-15) | Running them in production would damage all data | BE-13 (WEB-209), deployed in v3.17.0 (2026-12-20) | — (no production change needed) | Open (mitigation deployed; review) |
 | RK-08 | Development testing on production (C12) versus Transition Plan §25 | Bugs run against the production database | C12 limited by C17; gates; approvals; decision-log entry (WEB-005) | WEB-005 | Open |
 | RK-09 | Server date probably UTC (BE-3) | Day lock and date rules wrong between 00:00 and 05:30 IST | WEB-501 | O4 | Open |
 | RK-10 | Future dates allowed for non-owner roles (BE-4) | Future-dated vouchers | WEB-502 | O5 | Open |
@@ -913,12 +964,13 @@ Platform Admin namespace and versioning records; error-handling table.
 | RK-28 | Token cut-off mis-set | Mobile users signed out early, or tokens without `aud` accepted too long | Cut-off = release time; AC-AUTH-7; AC-FLT-6 after release | — | Open |
 | RK-29 | Owner-run scripts use migrator credentials on production | A faulty script could change more than intended | Reviewed and committed scripts; logic tested locally; confirmation by typed name; single transaction; run only by the owner after approval (C30) | — | Open |
 | RK-30 | After any reset, WORKER users keep their logins but lose their worker profiles | Workforce app returns 404 for them until profiles are re-created | Documented (ADR §13.4.1); include in demo-reset checklist | — | Open |
-| RK-31 | Shared-key routes (F-24): **both `PLATFORM_ADMIN_API_KEY` and `ORGANIZATION_PROVISIONING_API_KEY` are set and active in production** (verified 2026-12-10, owner-run check, no value read; the earlier assumption that the provisioning key was unset was wrong); all five routes publicly reachable through nginx `location /` with no rate limit [I]; no request to them in the available log windows (nginx 2026-11-27 to 2026-12-11) [I, owner-run]; provisioning key used historically (2026-09-07); both keys in the owner's password manager; other copies and sharing unknown [owner] | A holder of a shared key can reset or delete any unprotected organization, or provision organizations | Reset and deletion protection (BE-15); O31 resolved before W1b completes (C35); WEB-221 | O31 | Open |
+| RK-31 | Shared-key routes (F-24): **both `PLATFORM_ADMIN_API_KEY` and `ORGANIZATION_PROVISIONING_API_KEY` are set and active in production** (verified 2026-12-10, owner-run check, no value read; the earlier assumption that the provisioning key was unset was wrong); all five routes publicly reachable through nginx `location /` with no rate limit [I]; no request to them in the available log windows (nginx 2026-11-27 to 2026-12-11) [I, owner-run]; provisioning key used historically (2026-09-07); both keys in the owner's password manager; other copies and sharing unknown [owner] | A holder of a shared key can reset or delete any unprotected organization, or provision organizations | Reset and deletion protection (BE-15); O31 resolved before W1b completes (C35); WEB-221 | O31 | Open until key removal (approval B). **Update 2026-12-20:** v3.17.0 is deployed and the five routes answer 404/405 (owner-confirmed); a rollback before key removal would bring them back |
 | RK-32 | Leftover Stage 23 rehearsal container, volume or network may hold a production data copy | Data at rest outside the managed database | WEB-222 (owner verifies with Docker); **precondition of any drill (C36)**; drill pre-flight refuses if found (AC-DR-7) | Removal needs approval | Open (unknown) |
 | RK-33 | Single-organization recovery (B2) does not exist | After an unintended reset, only a whole-database restore, affecting every organization | Reset protection; procedure B2 built and rehearsed (WEB-219) | O26 | Open |
 | RK-35 | Local virtual environment FastAPI 0.138.1 differs from the pinned 0.136.3 used in production | Local results might not match production behaviour | New suites verified under both (O31, 2026-12-18: critical suites 739 passed on 0.136.3 via the system Python 3.12, all pins exact; full suite not run there; production's Starlette version, unpinned, not verified); reinstall the local environment from `requirements.txt` | — | Open |
 | RK-36 | Money is rendered as JSON strings on 15 routes and as numbers on others (ADR §7.3 correction) | Web ERP mis-parses or rounds amounts if it assumes numbers | Follow generated per-field types; decimal-safe formatting in `apps/erp` | — | Open |
 | RK-37 | Legacy SQL scripts (`001_recreate_users.sql` drops tables; `001_migrate_users.sql`, `002_seed_owner.sql`) cannot be guarded | Running one against production by hand would damage data | Rule: never run them; candidates for removal or archiving in a later, approved change | Removal needs approval | Open |
+| RK-38 | **O31 release paused without a tested rollback image.** The original production image (`2dd372a96bbe`) is probably not recoverable (content `7ea26b16…` missing; cause not confirmed). The running container may hold the only copy of the production filesystem. The candidate image contains the untested Starlette 1.11.2 | Recreating or removing the container could lose that copy, and the release could not be rolled back to the same image | Restrictions in force: no `up -d`, `down`, container removal, prune, Docker or containerd restart, or `docker commit`. Seven read-only diagnostics not run; options A–D recorded, none selected (FactoryFlow360 `docs/ops/o31_release_plan.md` §13) | Yes: preservation option, candidate version, §4 re-run | **Open.** The entry's other columns are the original record, from before the deployment. **Update 2026-12-20:** v3.17.0 is deployed (owner-confirmed). An archive of the old container's filesystem and a reconstructed image were retained and tested in isolation; the image is not the exact original, and a full production rollback was not tested. Do not assume the old container or original image still exists; the diagnostics are withdrawn. **Blocks:** rollback readiness; **O31 release closure** (formal condition, owner, 2026-12-20); and any production change that recreates, replaces or removes the backend container without separate approval. It does not affect the deployment's success. Closes when RR-1 to RR-9 are Met (plan §14); a production rollback test is not mandatory (owner, 2026-12-20). **Evidence review 2026-12-20: none is Met**, and no record of the archive, image or test was found locally. **A rollback to v3.16.0 can reactivate the five retired shared-key routes** (plan §14.2); no rollback is authorized. **Update 2026-12-25:** RR-8 part d (synthetic-data backup and restore test, Revision 4.4, run `c6e4c0aa`) **passed** (owner-reported; FactoryFlow360 `docs/ops/rr8_result_2026-12-25.md`). No RR criterion is yet marked Met |
 | RK-34 | The boundary of C30 depends on `claudeops` never gaining Docker, `sudo` or read access to the environment file | Claude could reach production credentials | Rule 13–14; ADR §13.10 | — | Open (rule) |
 
 ---
@@ -932,6 +984,83 @@ tests and verification performed, with results; outstanding issues; decisions ne
 task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
+
+#### 2026-12-25 — Session 12 (RR-8 part d result recorded; documentation only)
+
+- **Last completed task:** recorded the owner-reported result of RR-8 part d.
+  - **Run:** the synthetic-data backup and restore test, procedure Revision 4.4 (FactoryFlow360
+    `docs/ops/RR-8-Revision-4.4.md`), run ID `c6e4c0aa`, 2026-12-25.
+  - **Result:** Gates P1, P2, P3, P5, P7c and P9 printed PASS; setup blocks P4, P6, P7, P7b and P8 completed. E1–E10 passed. C1–C3 completed with `EXISTING-ENVIRONMENT-UNCHANGED`, `CLEANUP-COMPLETE` and
+    `WORKSPACE-REMOVED`.
+  - **Key values:** PostgreSQL 17.10; 47/47 tables; identical fingerprints; privileges verified with no violations; a
+    162,461-byte custom-format dump; both releases read the earlier sales and wrote their own; sales 1 → 3.
+- **Current task and exact progress:** documentation complete, **not committed**.
+- **Files changed (uncommitted):**
+  - FactoryFlow360: `docs/ops/rr8_result_2026-12-25.md` (new) and `docs/ops/backup.md` §12 (dated note). The procedure
+    `docs/ops/RR-8-Revision-4.4.md` is untracked and was not changed.
+  - nityagati-web: this tracker (header, the O31 closure note in §C, RK-38, this entry).
+- **Verification performed:** document cross-references checked. No tests, no production access, no VPS command.
+- **Outstanding issues:**
+  - FactoryFlow360 `docs/ops/o31_release_plan.md` §14, §14.1, §14.4 and §14.5 exist only in the O31 stash
+    (`o31-docs-status-2026-12-23`). There, part d still reads "Not run". They need updating once the stash is restored,
+    which is a separate owner decision.
+  - RR-8 is not yet marked Met.
+  - RR-1 to RR-7 and RR-9 are unchanged.
+  - RK-13 is unchanged: production recovery is still unproven, because no production archive has been restored.
+- **Decisions needed from the owner:**
+  - whether and when to restore the O31 stash, so plan §14 can be updated;
+  - whether RR-8 is Met, given parts a–c without raw output and part d with synthetic data only;
+  - whether to commit the procedure and the result record.
+- **Recommended next task:** WEB-007 (Web ERP foundation planning), as the owner directed.
+- **Context to resume:** FactoryFlow360 `docs/ops/rr8_result_2026-12-25.md`; plan §14.4 (in the stash); RK-38.
+- **Repository heads:** FactoryFlow360 `develop` `299cdbd`; nityagati-web `develop` `16ab6fe`. Unchanged; nothing
+  committed.
+
+#### 2026-12-20 — Session 11 (status records; documentation only)
+
+- **Last completed task:** recorded three developments on the owner's instruction: the Bullet Bricks Flutter pilot and
+  operational adoption (FactoryFlow360 `docs/audits/AUDIT_TRACKER.md`; §G.3); the paused O31 release and its open rollback
+  investigation (FactoryFlow360 `docs/ops/o31_release_plan.md` §13; WEB-220, RK-38); and the return to the original Web ERP
+  objective (WEB-007).
+- **Current task and exact progress:** documentation complete, **not committed**. O31 is merged and tagged but not deployed.
+  The rollback investigation stays open: no diagnostic has been run, and no preservation option is selected or
+  authorized.
+- **Files changed (uncommitted):** nityagati-web: this tracker and `docs/project/status.md`. FactoryFlow360:
+  `docs/ops/o31_release_plan.md`, `docs/ops/production.md`, `docs/audits/AUDIT_TRACKER.md`,
+  `docs/backend/production_deployment.md`, `docs/backend/web_erp_backend_readiness.md`, `docs/roadmap.md`,
+  `docs/CHANGELOG.md`.
+- **Verification performed:** `git diff --check`; file listing (`apps/erp/` absent). No tests run. No production access in
+  this session's documentation work.
+- **Outstanding issues:** RK-38; Starlette 1.11.2 untested; §4 of the release plan must be re-run, with revised expected
+  values, if the deployment does not happen on 2026-12-20; C22 eligibility unverified; four O24 statements in ADR-0009
+  (§2, §6.4.6, §14.2 W0-14, §20) still read as if O24 also gated backend releases.
+- **Risk note (assessment, statuses unchanged):** Bullet Bricks has used Nityagati as its primary system for new
+  transactions since 2026-12-20, so RK-12 (no change history), RK-13 (recovery unproven), RK-26 (reset possible), RK-33 (no
+  single-organization recovery) and RK-38 now have a higher impact than when they were written.
+- **Decisions needed from the owner:** whether to run the diagnostics; a preservation option; the Starlette version; a new
+  release window; C22 eligibility; whether to commit these records; when to start WEB-007.
+- **Recommended next task:** for production, the seven read-only diagnostics (owner-run). For product development, WEB-007.
+- **Repository heads at end of session:** FactoryFlow360 `master` `58018a6`, `develop` `299cdbd`; nityagati-web `develop`
+  `16ab6fe`; nityagati-workforce `master` `c761c6b`. FactoryFlow360 and nityagati-web have the uncommitted changes above.
+- **Context to resume:** FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14; WEB-007; WEB-220; RK-38.
+- **Update (later on 2026-12-20):** owner clarifications applied. RK-38 now says what it blocks; its findings are unchanged.
+  WEB-007 is a foundation and planning task. The project status documents show three separate tracks. Corrections to the
+  ADR-0009 O24 statements are proposed, not applied. **The owner stated that v3.17.0 is deployed; this conflicts with the
+  records and needs confirmation before any diagnostic is run.** No production command was run.
+- **Update (later still on 2026-12-20; replaces the state described above where they differ):** the owner confirmed that
+  v3.17.0 **is deployed**, and that an archive and a reconstructed image of the old backend were retained and tested in
+  isolation. Recorded as owner-confirmed. The seven diagnostics are withdrawn. Rollback readiness is now a formal O31 closure
+  condition, with criteria RR-1 to RR-9 (plan §14); none is accepted yet. The four O24 statements in ADR-0009 were
+  corrected with the owner's approval; O24 stays open. Files also changed: ADR-0009.
+  **Next:** collect the RR evidence from the existing deployment and archive records; WEB-007 for product development. No
+  production command was run; nothing was committed.
+- **Update (evidence review, 2026-12-20):** the owner agreed the RR framework and approved the RR-7 and RR-9 approach in
+  principle; a production rollback test is not mandatory. Local records were searched: the OpenAPI checks are now evidenced;
+  no RR criterion is Met. ADR-0009 §22.7 has a dated clarification (deployed, not closed). **Next:** the owner supplies the
+  archive, image and isolated-test records; then the RR-6 procedure is drafted for review.
+- **Update (RR-6 draft, 2026-12-20):** the rollback procedure is drafted (plan §14.3) with its assumptions, risks and eight
+  isolated tests; not run, not tested, not approved. RR-8 evidence is defined (plan §14.4), and the minimum activities to close
+  O31 are listed (plan §14.5). All nine RR criteria stay Not met; approvals B and C stay not granted.
 
 #### 2026-12-18 — Session 10 (O31 local commits; local only)
 
@@ -1247,6 +1376,8 @@ Record every Flutter, Workforce or backend change made outside the Web ERP plan 
 |---|---|---|---|---|
 | — | — | Baselines: FactoryFlow360 `fd896cb`, nityagati-workforce `c761c6b`, production checkout `4d85c94` (2026-12-09) | — | — |
 | 2026-12-10 | FactoryFlow360 working tree on `fd896cb` (uncommitted) | §B.1 steps 1–5: OpenAPI export and documentation, script guard, route table, isolation tests. Response bodies unchanged | Yes: provides the contract snapshot and route table | Regenerate `apps/erp` types from `backend/openapi/openapi.json` once committed |
+| 2026-12-20 | FactoryFlow360 `58018a6` (`v3.17.0-shared-key-retirement`) | §B.1 steps 1–5 and O31 **deployed** (owner-confirmed); release closure open | Yes: production serves this contract; the five shared-key routes are gone | Regenerate the OpenAPI baseline under approval C (WEB-220) |
+| 2026-12-20 | Flutter ERP in use; no code change | **Bullet Bricks initial functional pilot completed** (owner-reported): ledger balances, sales, purchases, receipts, payments, journal vouchers, stock, and worker login, requests and approvals PASS; Production assumed PASS, not tested; Attendance not reverified. Not a comprehensive certification. Nityagati is the primary system for new Bullet Bricks transactions from this date. Record: FactoryFlow360 `docs/audits/AUDIT_TRACKER.md` | Not a Web ERP milestone. It does not satisfy WEB-802, WEB-803, W2 or AC-FLT, and Bullet Bricks stays outside Web ERP development (C12, C17) | None |
 
 ### G.4 Compatibility checks before resuming Web ERP work
 
