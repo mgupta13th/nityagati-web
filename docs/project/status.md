@@ -8,7 +8,7 @@
 
 | Track | Status | Authoritative record |
 |---|---|---|
-| Customer Web ERP (`app.nityagati.com`): **the primary product-development objective** | **Planned.** `apps/erp/` does not exist; next is foundation and development planning (WEB-007); no deployment authorized (O24 open) | [tracker](../roadmap/customer-web-erp-progress.md) |
+| Customer Web ERP (`app.nityagati.com`): **the primary product-development objective** | **Planned.** Development plan approved (WEB-007, 2026-12-25); the foundation (sprint F1) is **Implemented (unverified)** locally, uncommitted; no deployment authorized (O24 open) | [tracker](../roadmap/customer-web-erp-progress.md) |
 | Bullet Bricks Flutter ERP: operational adoption | In use since 2026-12-20 as the primary system for new transactions; initial pilot completed, not a comprehensive certification | FactoryFlow360 `docs/audits/AUDIT_TRACKER.md` |
 | O31 security release (`v3.17.0-shared-key-retirement`) | **Deployed** (owner-confirmed); **release closure open**: rollback readiness (a closure condition), remaining checks, and approvals B and C | FactoryFlow360 `docs/ops/o31_release_plan.md` §13–§14 |
 
@@ -68,7 +68,7 @@ verified in the smoke test the same day. See
 | `FactoryFlow360` | `develop` at `fd896cb`, locally and on `origin/develop`, **pushed** 2026-12-09 (`debfbc0..fd896cb`, 1 commit: the G3 production CORS deployment record): 0 ahead, 0 behind `origin/develop`, working tree clean (observed 2026-12-09). No backend code change since production release `4d85c94`. Earlier pushes: 2026-12-08 (`72f474d..debfbc0`, the G2 production deployment record; `4ab67e0..72f474d`, the G2 pre-deployment baseline checks; `9b115dd..4ab67e0`, the finalized G2 nginx deployment procedure; `ed221e4..9b115dd`: `d35d068`, the decision-log entry for ADR-0008, and `9b115dd`, the G2 preparation documentation). Production release `v3.16.0-db-role-separation` (`4d85c94`); G3 changed only production configuration, not the release (§49) | `git rev-list --left-right --count origin/develop...HEAD`; FactoryFlow360 `docs/backend/production_deployment.md` §48 and §49 |
 | Backend Platform Staff API | Unchanged from `1ec20d4` through `ed221e4` (API, schema, service and dependency files) | `git diff 1ec20d4 ed221e4 -- <files>` |
 | `FactoryFlow360` (update 2026-12-20) | `develop` at `299cdbd`; `master` at `58018a6`, tagged `v3.17.0-shared-key-retirement`. The tagged release (Web ERP readiness steps 1–5 and O31) is **deployed** (owner-confirmed) | `git log`; FactoryFlow360 `docs/ops/o31_release_plan.md` §13 |
-| `apps/erp/` | does not exist (re-checked 2026-12-20). The customer Web ERP is the original product objective and stays **Planned**; no deployment is authorized (O24 open). The Bullet Bricks Flutter pilot of 2026-12-20 does not complete it | file listing; [tracker](../roadmap/customer-web-erp-progress.md) |
+| `apps/erp/` | **Update 2026-12-25:** foundation only (sprint F1): an application with a placeholder page, production and local-development security headers, and tests. Local and uncommitted, not deployed. Local checks passed: `npm ci`, typecheck, 27 tests, build, and headless-browser CSP checks ([development.md](../web-erp/development.md)). Before: does not exist (re-checked 2026-12-20). The customer Web ERP is the original product objective and stays **Planned**; no deployment is authorized (O24 open). The Bullet Bricks Flutter pilot of 2026-12-20 does not complete it | file listing; [tracker](../roadmap/customer-web-erp-progress.md) |
 
 ## Deployment state
 

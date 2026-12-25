@@ -6,7 +6,9 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-25 (session 12, documentation only: RR-8 part d, the synthetic-data backup and restore
+- **Last updated:** 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
+  locally, uncommitted). Before that: 2026-12-25 (session 13, documentation only: WEB-007 started; draft development plan
+  `docs/web-erp/development-plan.md` written for owner review). Before that: 2026-12-25 (session 12, documentation only: RR-8 part d, the synthetic-data backup and restore
   test, recorded as PASS (owner-reported); RR-8 not yet marked Met; O31 closure still open). Before that: 2026-12-20 (session 11, documentation only: Bullet Bricks Flutter pilot recorded as a separate
   milestone; O31 release deployed (owner-confirmed), closure open with rollback readiness as a
   formal closure condition; ADR-0009 O24 wording corrected; Web ERP foundation and development
@@ -367,7 +369,8 @@ Depends: —
 - Acceptance: each statement matches the code; separate docs-only change, approved first.
 - Evidence: —
 
-**WEB-007 · Web ERP foundation and development planning (balanced v1.0, C2)** — Status: **Not Started** ·
+**WEB-007 · Web ERP foundation and development planning (balanced v1.0, C2)** — Status: **Completed** (plan approved by the
+owner 2026-12-25, S8) ·
 Priority: P0 (next product-development workstream; owner, 2026-12-20) · Depends: the 2026-12-20 rollback-readiness
 records being accurate (documentation only; it does not wait for the O31 release)
 - **This is not an assessment of an existing frontend.** `nityagati-web/apps/erp/` does not exist: no directory, no tracked
@@ -382,6 +385,16 @@ records being accurate (documentation only; it does not wait for the O31 release
 - Acceptance: a development plan covering the foundation, Wave A and Wave B, with dependencies and open decisions,
   reviewed by the owner.
 - Evidence: —
+- **Update 2026-12-25:** the draft plan is [`docs/web-erp/development-plan.md`](../web-erp/development-plan.md). Not
+  approved; it decides nothing.
+  - **Structure:** two tracks, local development and production readiness, meeting at W1b. It proposes foundation sprints
+    F1–F5, Wave A sprints A1–A6, Wave B sprints B0–B5 (B0 a proposed new task, WEB-600), and backend items BW-1 and BW-2
+    (§B.1 steps 8–9) and BT-1 to BT-4 (BE-3 to BE-6).
+  - **New planning decisions:** P-1 (local development before W1b), P-2 (how the web app signs in locally) and P-3
+    (whether C33 gates local implementation).
+  - **Proposed first step:** decide P-1 to P-3, O17, O14 and O18, then authorize sprint F1 (local only, no push).
+- **Approved 2026-12-25 (S8):** the plan, P-1 to P-3, O14, O17 and O18, with clarifications A (C12: local development,
+  Demo acceptance after W1b) and B (separate local and production CSP). Sprint F1 authorized: see WEB-301 and WEB-305.
 
 ### Phase 1 — Backend contract readiness (FactoryFlow360)
 
@@ -678,10 +691,15 @@ Priority: P0 · Depends: —
 
 ### Phase 3 — Web ERP foundation, shell and deployment pipeline (W1a)
 
-**WEB-301 · Scaffold `apps/erp`** — Status: Not Started · Priority: P0 · Depends: WEB-004
+**WEB-301 · Scaffold `apps/erp`** — Status: **In Progress** (sprint F1 implemented locally 2026-12-25; uncommitted;
+awaiting owner review) · Priority: P0 · Depends: WEB-004
 - Files: `apps/erp/` (own `package.json` and lockfile, ADR-0006); patterns copied from `apps/admin/src/{api,auth,app,layouts}`.
 - Acceptance: `npm ci && npm test && npm run build` pass in `apps/erp`; `apps/admin` and `apps/website` unchanged.
-- Evidence: —
+- Evidence (2026-12-25, local):
+  - `apps/erp`: `npm ci`, typecheck, 27 tests and the build pass.
+  - Console: `npm ci`, 97 tests and the build pass. Website: `npm ci` and the build pass (Windows).
+  - No tracked change under `apps/admin` or `apps/website`.
+  - In F1, only `src/app` is copied from the Console. `api`, `auth` and `layouts` belong to F2–F4.
 
 **WEB-302 · Generated API types** — Status: Not Started · Priority: P0 · Depends: WEB-102, WEB-301
 - Acceptance: types generated from the committed snapshot; transport compiles against them; test forbids
@@ -699,10 +717,17 @@ Priority: P0 · Depends: —
   build identifier visible; "In development" labels.
 - Evidence: —
 
-**WEB-305 · Security headers** — Status: Not Started · Priority: P0 · Depends: WEB-301
+**WEB-305 · Security headers** — Status: **In Progress** (local part done 2026-12-25; the deployed check waits for W1a) ·
+Priority: P0 · Depends: WEB-301
 - Files: `apps/erp/public/_headers` (from `apps/admin/public/_headers`).
 - Acceptance: CSP with `connect-src https://api.nityagati.com`; verified locally and on the deployed address at W1a.
-- Evidence: —
+- Evidence (2026-12-25, local): production `connect-src` is exactly `https://api.nityagati.com`, and `dist/_headers` equals
+  `public/_headers`. The dev server uses an in-memory policy:
+  - `connect-src`: the local API and the dev server itself;
+  - `script-src`: adds the Fast Refresh preamble's hash only.
+
+  Headless Chrome checks, tests and a mutation check are in `docs/web-erp/development.md`. The deployed check is still
+  pending.
 
 **WEB-306 · CI workflow** — Status: Not Started · Priority: P1 · Depends: WEB-301; O10
 - Files: `.github/workflows/` (new).
@@ -868,11 +893,11 @@ architecture approval only (C32).
 | O11 | Minimum supported screen width | Open | — | Phase 3 |
 | O12 | Pilot period before `erp-v1.0.0` | Open | Two weeks without data corrections | Phase 8 |
 | O13 | Billing or entitlement for Web ERP access | Open | Not in v1; not a product entitlement | Later |
-| O14 | Token storage | Open | `sessionStorage` | Phase 3 |
+| O14 | Token storage | **Decided** (S8, 2026-12-25) | `sessionStorage`, key `nityagati_erp_customer_token` | Phase 3 |
 | O15 | Printing approach | Open | HTML print views | Phase 6 |
 | O16 | Platform Admin namespace and ERP route versioning | Open | Accept as built | W0 |
-| O17 | `packages/api-client` | Open | Types in `apps/erp` in v1 | Phase 3 |
-| O18 | Inactive-account 403 handling | Open | Keep 403; handle explicitly | Phase 3 |
+| O17 | `packages/api-client` | **Decided** (S8, 2026-12-25) | Types in `apps/erp` in v1 | Phase 3 |
+| O18 | Inactive-account 403 handling | **Decided** (S8, 2026-12-25) | Keep 403; end the session; inactive screen | Phase 3 |
 | O19 | What unblocks Wave D | Open | A credential policy | Phase 9 |
 | O20 | Demo test identities | Design accepted at W0; **open: source of the six controlled numbers**; creation separately approved | — | Phase 2 |
 | O21 | Allow-list and permission design | **Accepted at W0** as target design | ADR §13.1 | — |
@@ -984,6 +1009,47 @@ tests and verification performed, with results; outstanding issues; decisions ne
 task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
+
+#### 2026-12-25 — Session 14 (sprint F1: `apps/erp` foundation; local only)
+
+- **Last completed task:** the owner approved the WEB-007 plan (S8: P-1 to P-3, O14, O17, O18; clarifications A and B), and
+  sprint F1 was implemented: `apps/erp` (React, Vite, TypeScript, Mantine; placeholder page only), production
+  `public/_headers`, and a local-development CSP built in memory (`security-headers.ts`).
+- **Current task and exact progress:** F1 done locally; uncommitted; awaiting owner review. F2 not started.
+- **Files changed (uncommitted):**
+  - New: `apps/erp/` (19 files, including `package-lock.json`), `docs/web-erp/development.md`.
+  - Modified: `.gitignore` (ERP `dist/` and `*.tsbuildinfo`), `AGENTS.md`, `docs/README.md`, `docs/web-erp/README.md`,
+    `docs/project/status.md`, ADR-0009 (S8; O14, O17 and O18 decided), this tracker, and the plan's status and decision rows.
+- **Verification performed:**
+  - `apps/erp`: `npm ci`, typecheck, 27 tests, build; mutation checks of the header and dev-server CSP tests.
+  - Headless Chrome 159 CSP checks of the dev and preview servers (development.md).
+  - Read-only review of F1, then fixes: the preamble hash is now tested (`devServerCsp.test.ts`); `.env` files are read
+    from `apps/erp`; every dev-server mode gets the policy or refuses to start; documentation corrections.
+  - Console: `npm ci`, 97 tests, build. Website: `npm ci`, build (Windows).
+  - No production access.
+- **Outstanding issues:**
+  - The deployed-header check waits for W1a.
+  - The website build was checked on Windows, not Linux. Not required: no website or root build file changed, only
+    `.gitignore`.
+- **Decisions needed from the owner:** review F1; whether to commit; authorize F2 when ready.
+- **Recommended next task:** F2 (generated types and transport), after approval.
+- **Repository heads:** nityagati-web `develop` `fb49291` (1 ahead of origin); FactoryFlow360 `develop` `3c8a4f1` (2
+  ahead). Nothing committed or pushed.
+
+#### 2026-12-25 — Session 13 (WEB-007 started; documentation only)
+
+- **Last completed task:** drafted the WEB-007 development plan, [`docs/web-erp/development-plan.md`](../web-erp/development-plan.md).
+- **Current task and exact progress:** WEB-007 In Progress; the draft awaits the owner's review. Nothing approved.
+- **Files changed (uncommitted):** the new plan; this tracker (WEB-007 entry, header, this entry).
+- **Verification performed:**
+  - Inputs read: ADR-0009, this tracker, `apps/admin`, FactoryFlow360 `app/core/route_classification.py` (Wave A 55
+    routes, Wave B 24) and the OpenAPI snapshot (172 operations).
+  - No code written, no tests run, no production access.
+- **Decisions needed from the owner:** P-1, P-2, P-3, O17, O14 and O18 before sprint F1–F3; the rest by the dates in plan §5.
+- **Recommended next task:** owner review of the plan; then sprint F1 (scaffold `apps/erp`, local only), if authorized.
+- **Context to resume:** plan §3 (two tracks), §5 (decisions), §6 (sprints).
+- **Repository heads:** nityagati-web `develop` `fb49291` (1 ahead of origin); FactoryFlow360 `develop` `3c8a4f1` (2
+  ahead). Nothing committed or pushed this session.
 
 #### 2026-12-25 — Session 12 (RR-8 part d result recorded; documentation only)
 

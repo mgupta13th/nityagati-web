@@ -1,7 +1,16 @@
 # Web ERP (future) — `apps/erp`
 
-**Status: Planned. Not started. `apps/erp/` does not exist.** Nothing in this document authorizes
-implementation. Starting it needs its own approved plan.
+**Status: Planned. The foundation (sprint F1) exists locally, uncommitted and not deployed (2026-12-25).**
+The approved plan is [development-plan.md](development-plan.md); local setup and the security headers are in
+[development.md](development.md). Nothing in this document authorizes further implementation: each sprint needs its own
+approval.
+
+**Superseded in part (2026-12-25).** [ADR-0009](../decisions/0009-customer-web-erp-v1.md) and the
+[development plan](development-plan.md) govern the Web ERP; where this page differs, they win. In particular:
+- the Web ERP signs in through its own route, `POST /auth/erp-web/login` (ADR-0009 §6.4.3, decision P-2), not
+  `POST /auth/login`;
+- the "Prerequisites before any implementation" below are replaced by ADR-0009's gates (§14) and the plan. For
+  example, the production CORS change is the last step of gate W1b, not a precondition for local development.
 
 ## What it is
 

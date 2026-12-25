@@ -7,11 +7,13 @@ apps/website/out/
 
 # vite build output
 apps/admin/dist/
+apps/erp/dist/
 
 # typescript
 apps/website/*.tsbuildinfo
 apps/website/next-env.d.ts
 apps/admin/*.tsbuildinfo
+apps/erp/*.tsbuildinfo
 
 # env files -- never commit secrets
 .env

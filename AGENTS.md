@@ -18,7 +18,7 @@ to it; they do not redefine it.
 |---|---|---|
 | `apps/website/` | Public website `nityagati.com` (Next.js, static export) | Must stay unaffected by admin/ERP work |
 | `apps/admin/` | Nityagati Management Console — internal, Platform Staff only | Separate auth boundary from the ERP |
-| `apps/erp/` | *Not created.* Future customer-facing Web ERP | Do not create without an approved plan |
+| `apps/erp/` | Customer-facing Web ERP: foundation only (sprint F1), not deployed | Each sprint needs its own approval ([plan](docs/web-erp/development-plan.md)) |
 
 **Not an npm workspace.** Each app has its own `package.json` and `package-lock.json`, and is installed and
 built from its own directory. The root `package.json` has no `workspaces`, no dependencies, and no scripts;
@@ -33,6 +33,7 @@ cd apps/admin   && npm ci && npm run build   # Management Console: tsc --noEmit 
 cd apps/admin   && npm test                  # Management Console: Vitest unit + integration tests (no network)
 cd apps/admin   && npm run dev               # Management Console dev server (Vite)
 cd apps/website && npm ci && npm run build   # public website static export to apps/website/out/
+cd apps/erp     && npm ci && npm test && npm run build   # Web ERP (see docs/web-erp/development.md)
 ```
 
 **The public website deploys automatically.** Cloudflare Pages is connected to this GitHub repository and

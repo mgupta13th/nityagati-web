@@ -1,0 +1,28 @@
+# Production security headers for the Nityagati Customer Web ERP on Cloudflare Pages.
+# Vite copies this file unchanged into dist/. Pages applies it to every static
+# response, including the index.html fallback for client-side routes.
+# Based on apps/admin/public/_headers; rationale for each directive:
+# docs/management-console/deployment.md#4-security-headers and docs/web-erp/development.md.
+#
+# Content-Security-Policy notes:
+# - connect-src allows only the production API, https://api.nityagati.com.
+#   Never add a development or loopback origin here: this file is what Pages
+#   deploys. The local development server derives its own policy from this
+#   file, changing connect-src only (security-headers.ts).
+# - style-src needs 'unsafe-inline': Mantine injects <style> elements and
+#   style attributes at runtime. Scripts stay 'self' only.
+# - form-action 'none': forms are submitted by JavaScript only.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://api.nityagati.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+  X-Robots-Tag: noindex, nofollow
+  ! Access-Control-Allow-Origin
+
+# Vite puts a content hash in every asset file name, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

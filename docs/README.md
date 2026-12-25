@@ -11,7 +11,8 @@
      [API contracts](management-console/api-contracts.md) →
      [development and testing](management-console/development.md) →
      [deployment](management-console/deployment.md)
-   - Web ERP (future): [web-erp/README.md](web-erp/README.md)
+   - Web ERP: [web-erp/README.md](web-erp/README.md) → [development plan](web-erp/development-plan.md) →
+     [development and security headers](web-erp/development.md)
 5. [decisions/](decisions/README.md) — architecture decision records.
 
 ## Map
@@ -26,8 +27,11 @@ docs/
 │   ├── api-contracts.md               verified backend endpoints the Console uses
 │   ├── development.md                 local setup, configuration, tests
 │   └── deployment.md                  Cloudflare Pages, access control (Access deferred), headers, CORS, smoke test, rollback
-├── web-erp/README.md                  future customer-facing app: scope boundary and prerequisites
-├── decisions/                         ADRs 0001–0008
+├── web-erp/
+│   ├── README.md                      customer-facing app: scope boundary and prerequisites
+│   ├── development-plan.md            v1.0 development plan (WEB-007)
+│   └── development.md                 local setup, configuration, security headers (foundation)
+├── decisions/                         ADRs 0001–0009
 └── project/status.md                  status matrix, evidence, issues, next actions
 ```
 
