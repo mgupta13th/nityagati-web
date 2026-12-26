@@ -6,8 +6,9 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-26 (session 18: F5 review findings; CI concurrency corrected and Console test reliability
-  investigated; uncommitted). Before that: 2026-12-26 (session 17: sprint F5, the CI workflow, reviewed and committed
+- **Last updated:** 2026-12-26 (session 19: first push of the Web ERP foundation, `16ab6fe..77dd310`; first CI run
+  passed; no Cloudflare deployment, owner-reported). Before that: 2026-12-26 (session 18: F5 review findings; CI
+  concurrency corrected and Console test reliability investigated; committed as `77dd310`). Before that: 2026-12-26 (session 17: sprint F5, the CI workflow, reviewed and committed
   locally). Before that:
   2026-12-25 (session 16: sprint F4, the application shell, implemented locally; uncommitted; O11
   decided, S9). Before that: 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
@@ -697,7 +698,7 @@ Priority: P0 · Depends: —
 ### Phase 3 — Web ERP foundation, shell and deployment pipeline (W1a)
 
 **WEB-301 · Scaffold `apps/erp`** — Status: **Completed** (sprint F1, reviewed and committed locally as `7c17188` on
-2026-12-25; not pushed or deployed) · Priority: P0 · Depends: WEB-004
+2026-12-25; pushed 2026-12-26; not deployed) · Priority: P0 · Depends: WEB-004
 - Files: `apps/erp/` (own `package.json` and lockfile, ADR-0006); patterns copied from `apps/admin/src/{api,auth,app,layouts}`.
 - Acceptance: `npm ci && npm test && npm run build` pass in `apps/erp`; `apps/admin` and `apps/website` unchanged.
 - Evidence (2026-12-25, local):
@@ -707,7 +708,7 @@ Priority: P0 · Depends: —
   - In F1, only `src/app` is copied from the Console. `api`, `auth` and `layouts` belong to F2–F4.
 
 **WEB-302 · Generated API types** — Status: **Completed** (sprint F2, reviewed and committed locally on 2026-12-25;
-not pushed or deployed) · Priority: P0 · Depends: WEB-102, WEB-301
+pushed 2026-12-26; not deployed) · Priority: P0 · Depends: WEB-102, WEB-301
 - Acceptance: types generated from the committed snapshot; transport compiles against them; test forbids
   `/platform-admin` and `/organization-provisioning` paths.
 - Evidence (2026-12-25, local; details in `docs/web-erp/development.md`, "API contract and transport"):
@@ -729,8 +730,8 @@ not pushed or deployed) · Priority: P0 · Depends: WEB-102, WEB-301
   `nityagati_erp_customer_token` (if O14 accepted).
 - Evidence: —
 
-**WEB-304 · Application shell** — Status: **Completed** (sprint F4, reviewed and committed locally on 2026-12-26; not
-pushed or deployed; the shell's visual review in a browser waits for F3) · Priority: P0 · Depends: WEB-303 (built first
+**WEB-304 · Application shell** — Status: **Completed** (sprint F4, reviewed and committed locally on 2026-12-26;
+pushed 2026-12-26; not deployed; the shell's visual review in a browser waits for F3) · Priority: P0 · Depends: WEB-303 (built first
 against a session interface: S9)
 - Acceptance: desktop-first layout (C3); navigation gated by `/permissions/me`; "Demo" marker for Nityagati Demo;
   build identifier visible; "In development" labels.
@@ -763,8 +764,8 @@ Priority: P0 · Depends: WEB-301
   Headless Chrome checks, tests and a mutation check are in `docs/web-erp/development.md`. The deployed check is still
   pending.
 
-**WEB-306 · CI workflow** — Status: **In Progress** (sprint F5 reviewed and committed locally on 2026-12-26; the first
-GitHub run needs an approved push; no linter, see below) · Priority: P1 · Depends: WEB-301; O10
+**WEB-306 · CI workflow** — Status: **In Progress** (sprint F5 reviewed, committed and pushed on 2026-12-26; the first
+GitHub run passed; no linter, see below) · Priority: P1 · Depends: WEB-301; O10
 - Files: `.github/workflows/` (new).
 - Acceptance: typecheck, lint, tests and build for `apps/erp` and `apps/admin` on push to `develop`.
 - Evidence (2026-12-26, local; details in `docs/web-erp/development.md`, "Continuous integration"):
@@ -780,7 +781,12 @@ GitHub run needs an approved push; no linter, see below) · Priority: P1 · Depe
   - **Mutation checks:** both caught.
   - **`api:sync`:** its refusal path, open since F2, is now tested (`sync-core.mjs`, 10 tests).
   - **Not met:** "lint", because neither app has a linter. It is recorded as a separate decision, not added here.
-  - **Not yet:** a run on GitHub, which needs an approved push.
+  - **First GitHub run (2026-12-26, session 19):** run `51942268137`, triggered by the push of `77dd310` to `develop`.
+    Both jobs passed on `ubuntu-24.04`, with every step successful:
+    - Web ERP: 27 s, including the production headers check;
+    - Management Console: 42 s.
+
+    Read through the public GitHub API, without authentication.
   - **Console test reliability (session 18):** the tests pass every time when the machine is not overloaded. When it is
     heavily overloaded, some fail because a wait runs out: Testing Library's 1 s default, or the 15 s test timeout. No
     deterministic test or application defect was reproduced. Watch the first GitHub runs (session 18 entry).
@@ -1061,6 +1067,48 @@ task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
 
+#### 2026-12-26 — Session 19 (first push of the Web ERP foundation; R1; first CI run)
+
+- **Last completed task:** the first push of `apps/erp`, approved by the owner after the R1 check.
+  - **R1 (read-only, before the push):** the 7 commits change 73 paths in their combined diff. A 74th,
+    `apps/erp/src/App.test.tsx`, was added in F1 and deleted in F4. These were compared with the watch paths from the
+    owner's dashboard screenshots: `nityagati-admin` `apps/admin/*`, and `nityagati-web` `apps/website/*`,
+    `package.json`, `.npmrc`, `.nvmrc` and `.node-version`.
+    - **No path clearly matched.** No root build file changed; the only root files changed are `.gitignore` and
+      `AGENTS.md`.
+    - **One path uncertain:** `apps/erp/package.json` against the website's `package.json`. Cloudflare's *Build watch
+      paths* page does not say whether a pattern with no wildcard matches nested files.
+    - **Result: CONDITIONAL.** The push was below Cloudflare's limits (7 commits, 74 paths).
+  - **Push:** `git push origin develop`, `16ab6fe..77dd310`, a fast-forward: `fb49291`, `88d451c`, `7c17188` (F1),
+    `ab7179b` (F2), `81ec7ef` (F4), `b44f68a` (F5) and `77dd310` (the F5 review correction). There was no fetch:
+    every check before the push used the recorded tracking ref, and the remote accepted the push.
+  - **CI:** run `51942268137` on `77dd310` passed. Web ERP took 27 s and the Management Console 42 s; every step
+    succeeded, including the headers check. This is the first of the 10 runs the session 18 follow-up asked to watch.
+  - **Cloudflare (owner-reported, dashboard):**
+    - **Result:** neither `nityagati-admin` nor `nityagati-web` deployed `77dd310`.
+    - **What this settles:** the R1 uncertainty. A nested `apps/erp/package.json` did not trigger the website project.
+      It matches the 2026-12-04 push, where a nested `apps/admin/package.json` did not either.
+    - **Still unconfirmed:** that a change under `apps/admin/` or `apps/website/` does trigger a build.
+- **Current task and exact progress:** push complete and verified. This documentation update is local and
+  uncommitted.
+- **Files changed (uncommitted):** this tracker (header; WEB-301, WEB-302, WEB-304 and WEB-306; this entry) and
+  `docs/project/status.md`.
+- **Verification performed:**
+  - **Before the push:** branch `develop`, HEAD `77dd310`, local `origin/develop` `16ab6fe`, 7 ahead and 0 behind;
+    exactly the 7 approved commits; no tracked or staged changes; only `F5-review.patch` untracked.
+  - **After the push:** `develop` and `origin/develop` both `77dd310`, 0 ahead and 0 behind; `F5-review.patch`
+    unchanged (SHA-256).
+  - **GitHub:** job and check-run results read from the public GitHub API. The commit had only the two GitHub Actions
+    check runs, with no Cloudflare check run or commit status.
+- **Outstanding issues:**
+  - **O10** (deployment waits for CI) and **O8** (the Web ERP's build watch path) are still open.
+  - No linter.
+  - The 9 remaining CI runs of the session 18 follow-up are still to be watched.
+- **Decisions needed from the owner:** whether to commit this record; the next step (the BW-1/BW-2 backend work for
+  F3).
+- **Repository heads:** nityagati-web `develop` `77dd310`, equal to `origin/develop`, plus this uncommitted update and
+  the untracked `F5-review.patch`; FactoryFlow360 `develop` `3c8a4f1` (2 ahead, not pushed).
+
 #### 2026-12-26 — Session 18 (F5 review findings: CI concurrency and Console test reliability; local only)
 
 - **Last completed task:** the two findings of the read-only F5 review of `b44f68a`, as instructed by the owner.
@@ -1104,6 +1152,8 @@ task; commands or context to resume; repository heads at the end of the session.
   after the R1 check.
 - **Repository heads:** nityagati-web `develop` `b44f68a` (6 ahead of origin; plus the uncommitted changes above and the
   untracked `F5-review.patch`, not created in a session); FactoryFlow360 `develop` `3c8a4f1` (2 ahead).
+- **Update (later on 2026-12-26):** after two wording corrections, committed locally as `77dd310` with the owner's
+  approval, then pushed in session 19.
 
 #### 2026-12-26 — Session 17 (sprint F5: CI workflow; local only)
 
