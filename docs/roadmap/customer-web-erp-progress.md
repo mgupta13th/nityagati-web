@@ -6,7 +6,9 @@ assistant) session can resume the work without earlier conversation history.
 - **Decisions** live in [ADR-0009](../decisions/0009-customer-web-erp-v1.md). This tracker summarizes them and records
   progress, evidence, risks and handoffs. If the two disagree, the ADR wins for decisions and this tracker wins for
   progress; fix the other document in the same session.
-- **Last updated:** 2026-12-26 (session 17: sprint F5, the CI workflow, reviewed and committed locally). Before that:
+- **Last updated:** 2026-12-26 (session 18: F5 review findings; CI concurrency corrected and Console test reliability
+  investigated; uncommitted). Before that: 2026-12-26 (session 17: sprint F5, the CI workflow, reviewed and committed
+  locally). Before that:
   2026-12-25 (session 16: sprint F4, the application shell, implemented locally; uncommitted; O11
   decided, S9). Before that: 2026-12-25 (session 15: sprint F2, the generated API types and transport, implemented locally;
   uncommitted). Before that: 2026-12-25 (session 14: WEB-007 plan approved (S8); sprint F1, the `apps/erp` foundation, implemented
@@ -769,13 +771,19 @@ GitHub run needs an approved push; no linter, see below) · Priority: P1 · Depe
   - **Workflow:** `.github/workflows/ci.yml`, with two jobs: typecheck, tests and build for `apps/erp` (plus a check of
     the production headers) and for `apps/admin`.
     - **Security:** read-only permissions; actions pinned to commit SHAs; no secrets; no `pull_request_target`.
-    - **Runs:** pull-request runs are replaced by newer pushes; `develop` and `master` runs are never cancelled.
+    - **Runs:** a newer push to a pull request cancels its earlier run. Each push to `develop` or `master`, and each
+      manual run, has its own concurrency group, so it is never cancelled and never cancels another run. A push of
+      several commits checks only the last one. (Corrected in session 18: the first version shared one group per
+      branch, where GitHub cancels an older pending run.)
   - **Linux:** the steps were run in WSL Ubuntu with the official Node 22.24.0 build. Web ERP: 171 tests, build and
     headers check passed. Console: 97 tests and build passed.
   - **Mutation checks:** both caught.
   - **`api:sync`:** its refusal path, open since F2, is now tested (`sync-core.mjs`, 10 tests).
   - **Not met:** "lint", because neither app has a linter. It is recorded as a separate decision, not added here.
   - **Not yet:** a run on GitHub, which needs an approved push.
+  - **Console test reliability (session 18):** the tests pass every time when the machine is not overloaded. When it is
+    heavily overloaded, some fail because a wait runs out: Testing Library's 1 s default, or the 15 s test timeout. No
+    deterministic test or application defect was reproduced. Watch the first GitHub runs (session 18 entry).
 
 **WEB-307 · Cloudflare Pages project and hostname (gate W1a)** — Status: **Blocked** (O24) · Priority: P0 ·
 Depends: WEB-301, WEB-305; O8; O24; owner approval
@@ -1053,6 +1061,50 @@ task; commands or context to resume; repository heads at the end of the session.
 
 ### F.2 Handoff log (newest first)
 
+#### 2026-12-26 — Session 18 (F5 review findings: CI concurrency and Console test reliability; local only)
+
+- **Last completed task:** the two findings of the read-only F5 review of `b44f68a`, as instructed by the owner.
+  - **Concurrency:** corrected (session 17 correction note).
+    - Each push to `develop` or `master`, and each manual run, now has its own group: `ci-CI-<run ID>`.
+    - Pull requests keep one group each, `ci-CI-refs/pull/<n>/merge`, with `cancel-in-progress`.
+    - Nothing else in the workflow changed: jobs, steps, permissions, pins, Node version and triggers.
+  - **Console tests:** investigated; no test or application change.
+    - **Under heavy load:** 34 failures across 5 failing runs. All 30 whose messages were recorded were a wait that
+      ran out, never a wrong value: a `findBy*` or `waitFor` that hit Testing Library's default 1 s limit before the
+      page rendered, or a test that hit the 15 s timeout. The other 4, from the review's first run, have no recorded
+      messages. The long credentialGuard test takes 4.7–7.8 s when not overloaded.
+    - **Ruled out:** order dependence (3 shuffled runs passed), shared state (each test builds its own fake backend
+      and the session store is cleared), missing awaits, and application defects.
+    - **Conclusion:** The observed failures correlate with machine overload; no deterministic defect was reproduced.
+- **Current task and exact progress:** done locally; **uncommitted**, awaiting the owner's review.
+- **Files changed (uncommitted):** `.github/workflows/ci.yml` (concurrency group and its comment only),
+  `docs/web-erp/development.md` (the "Runs and cancellation" bullet), and this tracker (header, WEB-306, the session
+  17 correction, this entry).
+- **Verification performed (Windows, Node 22.15.1):**
+  - **Concurrency:** the workflow parses (`js-yaml`), and its concurrency expressions were evaluated per event. This
+    was an emulation of GitHub's `&&`/`||`; `actionlint` was not available.
+  - **Console runs:**
+    - unloaded: all pass, including 3 shuffled and 3 final runs;
+    - with 8 CPU-burning processes: 2 of 5 runs failed (11 and 13 failures);
+    - alongside the ERP suite: 3 of 8 runs failed (4, 2 and 4 failures);
+    - with a scratchpad-only diagnostic that raises the 1 s wait limit to 5 s: 3 of 3 passed. The baseline runs in the
+      same window also passed, so this does not prove the fix.
+  - **Final:** Console typecheck, 97/97 three times, and the build; ERP typecheck, 171/171, the build and the headers
+    step.
+- **Outstanding issues:**
+  - The Console tests may fail intermittently on a slow or busy CI runner. The proposed follow-up, not applied:
+    - watch the Console job's first 10 GitHub runs;
+    - if one fails with this signature, raise Testing Library's wait limit in `apps/admin/src/test/setup.ts` to a
+      measured value;
+    - split the six-scenario test in `credentialGuard.test.tsx` into separate tests.
+  - Separately, `organizations.test.tsx` "searches on submit…" uses `findByRole` on a fresh page, against the advice
+    in the same file's first test.
+  - Unchanged from session 17: no linter; R1; O10.
+- **Decisions needed from the owner:** review and commit approval; whether to adopt the follow-up; whether to push,
+  after the R1 check.
+- **Repository heads:** nityagati-web `develop` `b44f68a` (6 ahead of origin; plus the uncommitted changes above and the
+  untracked `F5-review.patch`, not created in a session); FactoryFlow360 `develop` `3c8a4f1` (2 ahead).
+
 #### 2026-12-26 — Session 17 (sprint F5: CI workflow; local only)
 
 - **Last completed task:** sprint F5 (WEB-306), authorized by the owner: build, review, fix, review, commit.
@@ -1071,6 +1123,10 @@ task; commands or context to resume; repository heads at the end of the session.
   - a hard-coded path in the sync script's log message.
 
   The second pass found nothing further.
+- **Correction (2026-12-26, session 18):** the first point's fix was incomplete. Runs on a branch still shared one
+  concurrency group, and GitHub cancels an older *pending* run in a group even without `cancel-in-progress`. The
+  documented claim that every commit keeps its own result was also wrong: a push of several commits gets one run.
+  Corrected in session 18.
 - **Outstanding issues:**
   - **No linter:** neither app has one. Adding ESLint would be a separate decision.
   - **First run on GitHub:** needs an approved push.

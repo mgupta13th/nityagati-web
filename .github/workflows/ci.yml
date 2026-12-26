@@ -22,11 +22,18 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces its earlier run. Pushes to
-# develop and master are never cancelled, so every commit there keeps its own
-# result (the evidence O10 would rely on).
+# Concurrency (what O10 could rely on):
+# - Pull requests: one group per pull request (its merge ref). A newer push to
+#   the pull request cancels its earlier run, so only the latest commit is
+#   checked.
+# - Pushes to develop and master, and manual runs: each run is its own group
+#   (its run ID), so it is never cancelled or held back by another run, and
+#   never cancels one. A single group per branch would not do: GitHub keeps
+#   only one pending run per group and cancels the older pending one.
+# GitHub starts one run per push, for the commit the branch then points to:
+# when several commits are pushed together, only the last one is checked.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

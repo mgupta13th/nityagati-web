@@ -257,8 +257,15 @@ nothing and uses no secret.
   - there is no `pull_request_target` trigger;
   - each action is pinned to a full commit SHA, with its release tag beside it: `actions/checkout` v7.0.1 and
     `actions/setup-node` v7.2.0. Update the SHA and the tag together.
-- **Runs:** a newer push to a pull request cancels that pull request's earlier run. Runs for pushes to `develop` and
-  `master` are never cancelled, so every commit keeps its own result.
+- **Runs and cancellation** (the `concurrency` block):
+  - **pull requests:** one group per pull request. A newer push to the pull request cancels its earlier run, so only
+    its latest commit is checked;
+  - **pushes to `develop` and `master`, and manual runs:** each run has a group of its own (its run ID). It is not
+    cancelled, replaced or delayed by another run in the same concurrency group, and it does not cancel another run.
+    One group per branch would not be enough: GitHub keeps a single pending run per group and cancels the older
+    pending one, even without `cancel-in-progress`;
+  - **one run per push:** GitHub checks the commit the branch points to after the push. When several commits are pushed
+    together, only the last one gets a result, so not every commit has its own.
 - **Not included:**
   - **a linter:** neither app has one configured, and the strict TypeScript check is the static check. Adding ESLint
     would be a separate decision;
